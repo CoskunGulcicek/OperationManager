@@ -1,0 +1,22 @@
+@{
+    ViewBag.CurrentPageName = "CustomerProducts";
+    ViewBag.Title = L("CustomerProducts");
+}
+@section scripts{
+  <script src="~/view-resources/Views/Shared/_product-destination-customer.js" asp-append-version="true"></script>
+}
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row"><div class="col-sm-12"><h1 class="m-0 text-dark">@L("CustomerProducts")</h1></div></div>
+    </div>
+</div>
+<div class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-body">
+        <button class="btn btn-primary" id="AssignProductBtn">@L("Create")</button>
+        <table class="table" id="CustomerProductsTable"><thead><tr><th>@L("Customer")</th><th>@L("Product")</th><th>@L("Notes")</th><th>@L("Actions")</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>

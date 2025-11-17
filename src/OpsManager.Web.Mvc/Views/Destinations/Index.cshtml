@@ -1,0 +1,40 @@
+@{
+    ViewBag.CurrentPageName = "Destinations";
+    ViewBag.Title = L("Destinations");
+}
+@section scripts{
+  <script src="~/view-resources/Views/Destinations/Index.js" asp-append-version="true"></script>
+}
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row"><div class="col-sm-12"><h1 class="m-0 text-dark">@L("Destinations")</h1></div></div>
+    </div>
+</div>
+<div class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-body">
+        <div class="mb-3 text-end">
+          <button class="btn btn-primary" id="CreateDestinationBtn">@L("Create")</button>
+        </div>
+        <table class="table" id="DestinationsTable"><thead><tr><th>@L("Name")</th><th>@L("Location")</th><th>@L("Description")</th><th>@L("Actions")</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="DestinationCreateModal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">@L("Create") @L("Destinations")</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form id="DestinationCreateForm">
+          <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
+          <div class="mb-3"><label>@L("Location")</label><input name="Location" class="form-control" maxlength="256"/></div>
+          <div class="mb-3"><label>@L("Description")</label><textarea name="Description" class="form-control" maxlength="2048"></textarea></div>
+          <div class="form-check"><input type="checkbox" class="form-check-input" id="IsDefault" name="IsDefault" /><label class="form-check-label" for="IsDefault">Default</label></div>
+        </form>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="SaveDestinationBtn">@L("Save")</button></div>
+    </div>
+  </div>
+</div>

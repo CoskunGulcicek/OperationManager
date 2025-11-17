@@ -1,0 +1,47 @@
+﻿@using OpsManager.Web.Startup
+@{
+    ViewBag.Title = L("HomePage");
+    ViewBag.CurrentPageName = PageNames.Home;
+}
+
+@section scripts{
+<script>
+(function(){
+  function post(u,d){return fetch(abp.appPath+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d||{})}).then(r=>r.json());}
+  function init(){
+    var host = document.getElementById('HomeDestinationSelect');
+    if(!host) return;
+    post('api/services/app/Destination/GetList',{skipCount:0,maxResultCount:200}).then(function(r){
+      var items = r.result.items||r.result||[];
+      items.forEach(function(d){ var o=document.createElement('option'); o.value=d.id; o.textContent=d.name; host.appendChild(o); });
+      var saved = localStorage.getItem('selectedDestinationId'); if(saved){ host.value=saved; }
+    });
+    host.addEventListener('change', function(){ localStorage.setItem('selectedDestinationId', host.value); });
+  }
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+}
+
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2">
+            <div class="col-sm-12">
+                <h1 class="m-0 text-dark">@L("HomePage")</h1>
+            </div>
+        </div>
+    </div>
+</div>
+<section class="content">
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card"><div class="card-body">
+        <label>@L("Destinations")</label>
+        <select id="HomeDestinationSelect" class="form-control"><option value="">@L("NotSelected")</option></select>
+        <small class="text-muted">Seçim müşteriler sayfasında filtre olarak kullanılacak.</small>
+      </div></div>
+    </div>
+  </div>
+</div>
+</section>

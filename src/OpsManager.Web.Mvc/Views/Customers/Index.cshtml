@@ -1,0 +1,61 @@
+@{
+    ViewBag.CurrentPageName = "Customers";
+    ViewBag.Title = L("Customers");
+}
+@section scripts{
+  <script src="~/view-resources/Views/Customers/Index.js" asp-append-version="true"></script>
+}
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row"><div class="col-sm-12"><h1 class="m-0 text-dark">@L("Customers")</h1></div></div>
+    </div>
+</div>
+<div class="content">
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label>@L("Destinations")</label>
+                <select id="DestinationFilter" class="form-control"><option value="">@L("All")</option></select>
+            </div>
+            <div class="col-md-8 text-end">
+                <button class="btn btn-primary" id="CreateCustomerBtn">@L("Create")</button>
+            </div>
+        </div>
+        <table class="table" id="CustomersTable"><thead><tr><th>@L("Name")</th><th>List</th><th>@L("Actions")</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Modals -->
+<div class="modal fade" id="CustomerCreateModal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">@L("Create") @L("Customer")</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form id="CustomerCreateForm">
+          <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
+          <div class="mb-3"><label>@L("Surname")</label><input name="SurName" class="form-control" maxlength="128"/></div>
+          <div class="mb-3"><label>@L("Destination")</label><select name="ListId" id="DestinationSelect" class="form-control"><option value="">@L("NotSelected")</option></select></div>
+        </form>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="SaveCustomerBtn">@L("Save")</button></div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="AssignProductModal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Assign Product</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form id="AssignProductForm">
+          <input type="hidden" name="CustomerId" id="AssignCustomerId" />
+          <div class="mb-3"><label>@L("Products")</label><select name="ProductId" id="ProductSelect" class="form-control"></select></div>
+          <div class="mb-3"><label>Quantity</label><input type="number" name="Quantity" class="form-control" value="1" min="1"/></div>
+        </form>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="AssignProductBtn">@L("Save")</button></div>
+    </div>
+  </div>
+</div>

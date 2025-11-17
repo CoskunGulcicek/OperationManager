@@ -48,3 +48,18 @@
     </div>
   </div>
 </div>
+<div class="modal fade" id="ProductEditModal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Düzelt @L("Products")</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form id="ProductEditForm">
+          <input type="hidden" name="Id" />
+          <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
+          <div class="mb-3"><label>Type</label><input name="Type" class="form-control" maxlength="128"/></div>
+        </form>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="UpdateProductBtn">@L("Save")</button></div>
+    </div>
+  </div>
+</div>

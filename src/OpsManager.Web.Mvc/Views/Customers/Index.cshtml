@@ -44,6 +44,22 @@
     </div>
   </div>
 </div>
+<div class="modal fade" id="CustomerEditModal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Düzelt @L("Customer")</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form id="CustomerEditForm">
+          <input type="hidden" name="Id" />
+          <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
+          <div class="mb-3"><label>@L("Surname")</label><input name="SurName" class="form-control" maxlength="128"/></div>
+          <div class="mb-3"><label>@L("Destination")</label><select name="ListId" id="CustomerEditDestinationSelect" class="form-control"><option value="">@L("NotSelected")</option></select></div>
+        </form>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="UpdateCustomerBtn">@L("Save")</button></div>
+    </div>
+  </div>
+</div>
 <div class="modal fade" id="AssignProductModal" tabindex="-1" role="dialog" aria-hidden="true">
   <div class="modal-dialog" role="document">
     <div class="modal-content">

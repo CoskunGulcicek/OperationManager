@@ -38,3 +38,20 @@
     </div>
   </div>
 </div>
+<div class="modal fade" id="DestinationEditModal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Düzelt @L("Destinations")</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form id="DestinationEditForm">
+          <input type="hidden" name="Id" />
+          <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
+          <div class="mb-3"><label>@L("Location")</label><input name="Location" class="form-control" maxlength="256"/></div>
+          <div class="mb-3"><label>@L("Description")</label><textarea name="Description" class="form-control" maxlength="2048"></textarea></div>
+          <div class="form-check"><input type="checkbox" class="form-check-input" id="IsDefaultEdit" name="IsDefault" /><label class="form-check-label" for="IsDefaultEdit">Default</label></div>
+        </form>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="UpdateDestinationBtn">@L("Save")</button></div>
+    </div>
+  </div>
+</div>

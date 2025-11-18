@@ -187,9 +187,8 @@
   function deleteCustomer(id){
     abp.message.confirm('Bu müşteriyi silmek istediğinizden emin misiniz?', 'Onay', function(isConfirmed){
       if(!isConfirmed) return;
-      console.log('Deleting customer with id:', id);
-      // ABP'de Delete metodları POST ile çağrılır
-      post('api/services/app/Customer/Delete', {id: id})
+      console.log('Deleting customer with id (service proxy):', id);
+      abp.services.app.customer.delete({ id: id })
         .then(function(response){
           console.log('Delete response:', response);
           refresh();

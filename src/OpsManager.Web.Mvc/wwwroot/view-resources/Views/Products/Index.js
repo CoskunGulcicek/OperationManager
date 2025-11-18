@@ -122,9 +122,8 @@
   function deleteProduct(id){
     abp.message.confirm('Bu ürünü silmek istediğinizden emin misiniz?', 'Onay', function(isConfirmed){
       if(!isConfirmed) return;
-      console.log('Deleting product with id:', id);
-      // ABP'de Delete metodları POST ile çağrılır
-      post('api/services/app/Product/Delete', {id: id})
+      console.log('Deleting product with id (service proxy):', id);
+      abp.services.app.product.delete({ id: id })
         .then(function(response){
           console.log('Delete response:', response);
           load();

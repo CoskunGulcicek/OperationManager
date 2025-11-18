@@ -65,11 +65,9 @@
         tb.innerHTML='';
         items.forEach(x=>{
           var tr=document.createElement('tr');
-          ['name','location','description'].forEach(k=>{
-            var td=document.createElement('td');
-            td.textContent=x[k]||'';
-            tr.appendChild(td);
-          });
+          var td=document.createElement('td');
+          td.textContent=x.name||'';
+          tr.appendChild(td);
           var actionsTd=document.createElement('td');
           var editBtn=document.createElement('button');
           editBtn.className='btn btn-sm btn-primary me-1';
@@ -112,9 +110,6 @@
         }
         form.Id.value=destination.id;
         form.Name.value=destination.name||'';
-        form.Location.value=destination.location||'';
-        form.Description.value=destination.description||'';
-        form.IsDefault.checked=destination.isDefault||false;
         new bootstrap.Modal(document.getElementById('DestinationEditModal')).show();
       })
       .catch(e=>{
@@ -155,10 +150,7 @@
       var f=document.getElementById('DestinationCreateForm');
       if(!f.Name.value){ abp.message.warn('Name is required'); return; }
       var data={
-        name:f.Name.value,
-        location:f.Location.value||null,
-        description:f.Description.value||null,
-        isDefault: f.IsDefault.checked
+        name:f.Name.value
       };
       saveBtn.disabled=true;
       post('api/services/app/Destination/Create', data)
@@ -182,10 +174,7 @@
       if(!f.Name.value){ abp.message.warn('Name is required'); return; }
       var data={
         id:f.Id.value,
-        name:f.Name.value,
-        location:f.Location.value||null,
-        description:f.Description.value||null,
-        isDefault: f.IsDefault.checked
+        name:f.Name.value
       };
       console.log('Updating destination with data:', data);
       updateBtn.disabled=true;

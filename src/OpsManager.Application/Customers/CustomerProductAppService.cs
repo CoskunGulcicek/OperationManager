@@ -58,6 +58,16 @@ public class CustomerProductAppService : OpsManagerAppServiceBase, ICustomerProd
         return ObjectMapper.Map<CustomerProductDto>(entity);
     }
 
+    public async Task<CustomerProductDto> UpdateAsync(UpdateCustomerProductDto input)
+    {
+        var entity = await _repository.GetAsync(input.Id);
+        entity.Quantity = input.Quantity;
+        entity.Unit = input.Unit;
+        await _repository.UpdateAsync(entity);
+        await CurrentUnitOfWork.SaveChangesAsync();
+        return ObjectMapper.Map<CustomerProductDto>(entity);
+    }
+
     public async Task DeleteAsync(EntityDto<Guid> input)
     {
         await _repository.DeleteAsync(input.Id);

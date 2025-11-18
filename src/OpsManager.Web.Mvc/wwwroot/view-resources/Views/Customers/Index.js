@@ -212,7 +212,7 @@
       if(!form.Name.value){ abp.message.warn('Name is required'); return; }
       var data = {
         name: form.Name.value,
-        surName: form.SurName.value||null,
+        surName: null,
         listId: null // Artık kullanmıyoruz
       };
       saveBtn.disabled=true;

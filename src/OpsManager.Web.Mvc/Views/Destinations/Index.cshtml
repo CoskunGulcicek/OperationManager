@@ -17,7 +17,7 @@
         <div class="mb-3 text-end">
           <button class="btn btn-primary" id="CreateDestinationBtn">@L("Create")</button>
         </div>
-        <table class="table" id="DestinationsTable"><thead><tr><th>@L("Name")</th><th>@L("Location")</th><th>@L("Description")</th><th>@L("Actions")</th></tr></thead><tbody></tbody></table>
+        <table class="table" id="DestinationsTable"><thead><tr><th>@L("Name")</th><th>@L("Actions")</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
   </div>
@@ -29,9 +29,6 @@
       <div class="modal-body">
         <form id="DestinationCreateForm">
           <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
-          <div class="mb-3"><label>@L("Location")</label><input name="Location" class="form-control" maxlength="256"/></div>
-          <div class="mb-3"><label>@L("Description")</label><textarea name="Description" class="form-control" maxlength="2048"></textarea></div>
-          <div class="form-check"><input type="checkbox" class="form-check-input" id="IsDefault" name="IsDefault" /><label class="form-check-label" for="IsDefault">Default</label></div>
         </form>
       </div>
       <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="SaveDestinationBtn">@L("Save")</button></div>
@@ -46,9 +43,6 @@
         <form id="DestinationEditForm">
           <input type="hidden" name="Id" />
           <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
-          <div class="mb-3"><label>@L("Location")</label><input name="Location" class="form-control" maxlength="256"/></div>
-          <div class="mb-3"><label>@L("Description")</label><textarea name="Description" class="form-control" maxlength="2048"></textarea></div>
-          <div class="form-check"><input type="checkbox" class="form-check-input" id="IsDefaultEdit" name="IsDefault" /><label class="form-check-label" for="IsDefaultEdit">Default</label></div>
         </form>
       </div>
       <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="UpdateDestinationBtn">@L("Save")</button></div>

@@ -69,7 +69,7 @@
         var items=r.result.items||r.result||[];
         var sel=document.getElementById('DestinationSelect');
         if(!sel) return;
-        sel.innerHTML='<option value="">@L("NotSelected")</option>';
+        sel.innerHTML='<option value="">Seçiniz</option>';
         items.forEach(d=>{
           var o=document.createElement('option');
           o.value=d.id;
@@ -89,7 +89,7 @@
         products=items;
         var sel=document.getElementById('AddProductSelect');
         if(!sel) return;
-        sel.innerHTML='<option value="">@L("NotSelected")</option>';
+        sel.innerHTML='<option value="">Seçiniz</option>';
         items.forEach(p=>{
           var o=document.createElement('option');
           o.value=p.id;
@@ -186,7 +186,13 @@
       var cardBody=document.createElement('div');
       cardBody.className='card-body';
       cardBody.id='products-'+c.id;
-      cardBody.innerHTML='<div class="row" id="products-grid-'+c.id+'"><div class="col-12"><p class="text-muted">Yükleniyor...</p></div></div>';
+      cardBody.style.maxHeight='500px';
+      cardBody.style.overflowY='auto';
+      var gridDiv=document.createElement('div');
+      gridDiv.className='row g-1';
+      gridDiv.id='products-grid-'+c.id;
+      gridDiv.innerHTML='<div class="col-12"><p class="text-muted mb-0" style="font-size:0.8rem">Yükleniyor...</p></div>';
+      cardBody.appendChild(gridDiv);
       
       customerCard.appendChild(cardHeader);
       customerCard.appendChild(cardBody);
@@ -203,14 +209,167 @@
     var items=customerProducts[customerId]||[];
     grid.innerHTML='';
     if(items.length===0){
-      grid.innerHTML='<div class="col-12"><p class="text-muted">Henüz ürün eklenmemiş</p></div>';
+      grid.innerHTML='<div class="col-12"><p class="text-muted mb-0" style="font-size:0.8rem">Henüz ürün eklenmemiş</p></div>';
       return;
     }
     items.forEach(cp=>{
       var col=document.createElement('div');
-      col.className='col-md-3 mb-2';
-      var unitText=cp.unit ? (cp.quantity||0)+' '+cp.unit : (cp.quantity||0);
-      col.innerHTML='<div class="card border"><div class="card-body p-2"><div class="d-flex justify-content-between align-items-center"><div><strong>'+(cp.productName||'')+'</strong><br><small class="text-muted">'+unitText+'</small></div><button class="btn btn-sm btn-danger" onclick="deleteCustomerProduct(\''+cp.id+'\',\''+customerId+'\')" title="Sil">×</button></div></div></div>';
+      col.className='col-xl-2 col-lg-3 col-md-4 col-sm-6 col-6';
+      col.id='product-'+cp.id;
+      col.style.padding='2px';
+      
+      var card=document.createElement('div');
+      card.className='card border';
+      card.style.fontSize='0.8rem';
+      card.style.margin='0';
+      
+      var cardBody=document.createElement('div');
+      cardBody.className='card-body p-1';
+      
+      var productName=document.createElement('div');
+      productName.className='mb-1';
+      productName.style.fontSize='0.75rem';
+      productName.style.fontWeight='600';
+      productName.style.lineHeight='1.2';
+      productName.innerHTML=(cp.productName||'');
+      
+      var controlsDiv=document.createElement('div');
+      controlsDiv.className='d-flex align-items-center gap-1';
+      
+      // Quantity input
+      var qtyInput=document.createElement('input');
+      qtyInput.type='number';
+      qtyInput.className='form-control form-control-sm';
+      qtyInput.style.width='45px';
+      qtyInput.style.height='28px';
+      qtyInput.style.fontSize='0.75rem';
+      qtyInput.style.padding='2px 4px';
+      qtyInput.value=cp.quantity||1;
+      qtyInput.min='1';
+      qtyInput.setAttribute('data-original-quantity', cp.quantity||1);
+      qtyInput.setAttribute('data-product-id', cp.id);
+      
+      // Unit select
+      var unitSelect=document.createElement('select');
+      unitSelect.className='form-control form-control-sm';
+      unitSelect.style.width='65px';
+      unitSelect.style.height='28px';
+      unitSelect.style.fontSize='0.75rem';
+      unitSelect.style.padding='2px 4px';
+      var originalUnit = (cp.unit || 'adet').trim().toLowerCase();
+      // Normalize original unit
+      if(!['adet','kg','kasa'].includes(originalUnit)){
+        originalUnit = 'adet';
+      }
+      unitSelect.setAttribute('data-original-unit', originalUnit);
+      unitSelect.setAttribute('data-product-id', cp.id);
+      ['adet','kg','kasa'].forEach(u=>{
+        var opt=document.createElement('option');
+        opt.value=u;
+        opt.textContent=u;
+        if(u===originalUnit) opt.selected=true;
+        unitSelect.appendChild(opt);
+      });
+      
+      // Update button (hidden by default)
+      var updateBtn=document.createElement('button');
+      updateBtn.className='btn btn-sm btn-success';
+      updateBtn.style.width='28px';
+      updateBtn.style.height='28px';
+      updateBtn.style.padding='0';
+      updateBtn.style.fontSize='0.75rem';
+      updateBtn.innerHTML='✓';
+      updateBtn.style.display='none';
+      updateBtn.setAttribute('data-product-id', cp.id);
+      updateBtn.setAttribute('data-customer-id', customerId);
+      updateBtn.title='Güncelle';
+      
+      // Delete button
+      var deleteBtn=document.createElement('button');
+      deleteBtn.className='btn btn-sm btn-danger';
+      deleteBtn.style.width='28px';
+      deleteBtn.style.height='28px';
+      deleteBtn.style.padding='0';
+      deleteBtn.style.fontSize='0.75rem';
+      deleteBtn.innerHTML='×';
+      deleteBtn.title='Sil';
+      deleteBtn.onclick=function(){ deleteCustomerProduct(cp.id, customerId); };
+      
+      controlsDiv.appendChild(qtyInput);
+      controlsDiv.appendChild(unitSelect);
+      controlsDiv.appendChild(updateBtn);
+      controlsDiv.appendChild(deleteBtn);
+      
+      // Change detection
+      function checkChanges(){
+        var originalQty=parseInt(qtyInput.getAttribute('data-original-quantity'))||1;
+        var originalUnit=unitSelect.getAttribute('data-original-unit')||'adet';
+        var currentQty=parseInt(qtyInput.value)||1;
+        var currentUnit=unitSelect.value||'adet';
+        
+        // Normalize values for comparison
+        var origQty = parseInt(originalQty) || 1;
+        var currQty = parseInt(currentQty) || 1;
+        var origUnitStr = String(originalUnit).trim().toLowerCase();
+        var currUnitStr = String(currentUnit).trim().toLowerCase();
+        
+        // Check if values changed
+        var hasChanged = (currQty !== origQty) || (currUnitStr !== origUnitStr);
+        
+        if(hasChanged){
+          updateBtn.style.display='inline-block';
+        } else {
+          updateBtn.style.display='none';
+        }
+      }
+      
+      // Event listeners
+      qtyInput.addEventListener('input', function(){
+        setTimeout(checkChanges, 0);
+      });
+      qtyInput.addEventListener('change', checkChanges);
+      qtyInput.addEventListener('blur', checkChanges);
+      unitSelect.addEventListener('change', function(){
+        setTimeout(checkChanges, 0);
+      });
+      
+      // Update button click
+      updateBtn.addEventListener('click', function(){
+        var productId=this.getAttribute('data-product-id');
+        var custId=this.getAttribute('data-customer-id');
+        var qty=parseInt(qtyInput.value)||1;
+        var unit=unitSelect.value;
+        
+        updateBtn.disabled=true;
+        put('api/services/app/CustomerProduct/Update', {
+          id: productId,
+          quantity: qty,
+          unit: unit
+        })
+          .then(function(){
+            // Original değerleri güncelle
+            var normalizedUnit = String(unit).trim().toLowerCase();
+            qtyInput.setAttribute('data-original-quantity', qty);
+            unitSelect.setAttribute('data-original-unit', normalizedUnit);
+            // Update butonunu gizle
+            updateBtn.style.display='none';
+            abp.message.success('Ürün güncellendi');
+            // Refresh products to get updated values
+            loadCustomerProducts(custId);
+          })
+          .catch(function(e){
+            console.error('Update product error:', e);
+            abp.message.error(e.error?.message || e.message || 'Ürün güncellenemedi');
+          })
+          .finally(function(){
+            updateBtn.disabled=false;
+          });
+      });
+      
+      cardBody.appendChild(productName);
+      cardBody.appendChild(controlsDiv);
+      card.appendChild(cardBody);
+      col.appendChild(card);
       grid.appendChild(col);
     });
   }
@@ -399,7 +558,7 @@
             var assignedCustomerIds = items.map(cd => cd.customerId);
             var sel=document.getElementById('AddCustomerSelect');
             if(!sel) return;
-            sel.innerHTML='<option value="">@L("NotSelected")</option>';
+            sel.innerHTML='<option value="">Seçiniz</option>';
             allCustomersForSelection = [];
             // Seçili destinasyona bağlı olmayan müşterileri göster
             allCustomers.forEach(c=>{

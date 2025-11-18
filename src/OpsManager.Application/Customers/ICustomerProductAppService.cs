@@ -10,6 +10,7 @@ public interface ICustomerProductAppService : IApplicationService
 {
     Task<CustomerProductDto> GetAsync(EntityDto<Guid> input);
     Task<PagedResultDto<CustomerProductDto>> GetListAsync(PagedResultRequestDto input);
+    Task<ListResultDto<CustomerProductDto>> GetByCustomerIdAsync(EntityDto<Guid> input);
     Task<CustomerProductDto> CreateAsync(CreateCustomerProductDto input); // must be unique per (CustomerId, ProductId)
     Task DeleteAsync(EntityDto<Guid> input);
 }

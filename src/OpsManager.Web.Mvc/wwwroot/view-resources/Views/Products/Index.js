@@ -66,7 +66,6 @@
         items.forEach(x=>{
           var tr=document.createElement('tr');
           var td1=document.createElement('td'); td1.textContent=x.name||''; tr.appendChild(td1);
-          var td2=document.createElement('td'); td2.textContent=x.type||''; tr.appendChild(td2);
           var actionsTd=document.createElement('td');
           var editBtn=document.createElement('button');
           editBtn.className='btn btn-sm btn-primary me-1';
@@ -109,7 +108,6 @@
         }
         form.Id.value=product.id;
         form.Name.value=product.name||'';
-        form.Type.value=product.type||'';
         new bootstrap.Modal(document.getElementById('ProductEditModal')).show();
       })
       .catch(e=>{
@@ -150,8 +148,7 @@
       var f=document.getElementById('ProductCreateForm');
       if(!f.Name.value){ abp.message.warn('Name is required'); return; }
       var data={
-        name:f.Name.value,
-        type:f.Type.value||null
+        name:f.Name.value
       };
       saveBtn.disabled=true;
       post('api/services/app/Product/Create', data)
@@ -175,8 +172,7 @@
       if(!f.Name.value){ abp.message.warn('Name is required'); return; }
       var data={
         id:f.Id.value,
-        name:f.Name.value,
-        type:f.Type.value||null
+        name:f.Name.value
       };
       console.log('Updating product with data:', data);
       updateBtn.disabled=true;

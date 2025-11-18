@@ -11,4 +11,5 @@ public class CustomerProductDto : EntityDto<Guid>
     public Guid ProductId { get; set; }
     public string ProductName { get; set; }
     public int Quantity { get; set; }
+    public string Unit { get; set; }
 }

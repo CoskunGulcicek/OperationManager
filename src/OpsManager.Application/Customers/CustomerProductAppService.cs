@@ -6,6 +6,7 @@ using OpsManager.Customers.Dto;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 
 namespace OpsManager.Customers;
 
@@ -33,6 +34,15 @@ public class CustomerProductAppService : OpsManagerAppServiceBase, ICustomerProd
         return new PagedResultDto<CustomerProductDto>(total, list.Select(ObjectMapper.Map<CustomerProductDto>).ToList());
     }
 
+    public async Task<ListResultDto<CustomerProductDto>> GetByCustomerIdAsync(EntityDto<Guid> input)
+    {
+        var list = await _repository.GetAll()
+            .Where(x => x.CustomerId == input.Id)
+            .OrderBy(x => x.ProductName)
+            .ToListAsync();
+        return new ListResultDto<CustomerProductDto>(list.Select(ObjectMapper.Map<CustomerProductDto>).ToList());
+    }
+
     public async Task<CustomerProductDto> CreateAsync(CreateCustomerProductDto input)
     {
         // uniqueness: one product per customer only once
@@ -43,8 +53,9 @@ public class CustomerProductAppService : OpsManagerAppServiceBase, ICustomerProd
         }
 
         var entity = ObjectMapper.Map<CustomerProduct>(input);
-        var id = await _repository.InsertAndGetIdAsync(entity);
-        return ObjectMapper.Map<CustomerProductDto>(await _repository.GetAsync(id));
+        entity = await _repository.InsertAsync(entity);
+        await CurrentUnitOfWork.SaveChangesAsync();
+        return ObjectMapper.Map<CustomerProductDto>(entity);
     }
 
     public async Task DeleteAsync(EntityDto<Guid> input)

@@ -25,7 +25,7 @@
                           <button id="CreateProductBtn" class="btn btn-primary">@L("Create")</button>
                         </div>
                         <table class="table" id="ProductsTable">
-                            <thead><tr><th>@L("Name")</th><th>Type</th><th>@L("Actions")</th></tr></thead>
+                            <thead><tr><th>@L("Name")</th><th>@L("Actions")</th></tr></thead>
                             <tbody></tbody>
                         </table>
                     </div>
@@ -41,7 +41,6 @@
       <div class="modal-body">
         <form id="ProductCreateForm">
           <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
-          <div class="mb-3"><label>Type</label><input name="Type" class="form-control" maxlength="128"/></div>
         </form>
       </div>
       <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="SaveProductBtn">@L("Save")</button></div>
@@ -56,7 +55,6 @@
         <form id="ProductEditForm">
           <input type="hidden" name="Id" />
           <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
-          <div class="mb-3"><label>Type</label><input name="Type" class="form-control" maxlength="128"/></div>
         </form>
       </div>
       <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="UpdateProductBtn">@L("Save")</button></div>

@@ -17,4 +17,7 @@ public class CustomerProduct : AuditedEntity<Guid>
     public string ProductName { get; set; }
 
     public int Quantity { get; set; }
+
+    [StringLength(50)]
+    public string Unit { get; set; } // kg/adet/kasa
 }

@@ -1621,6 +1621,41 @@ namespace OpsManager.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("OpsManager.Customers.CustomerDestination", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("CreatorUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DestinationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LastModificationTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("LastModifierUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("TenantId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId", "DestinationId")
+                        .IsUnique();
+
+                    b.ToTable("CustomerDestinations");
+                });
+
             modelBuilder.Entity("OpsManager.Customers.CustomerProduct", b =>
                 {
                     b.Property<Guid>("Id")

@@ -30,6 +30,20 @@
       });
   }
 
+  function put(u,d){
+    return fetch(abp.appPath+u,{method:'PUT',headers:headers(),body:JSON.stringify(d||{})})
+      .then(r=>{
+        if(!r.ok) return r.text().then(txt=>{ 
+          try{ return Promise.reject(JSON.parse(txt)); } 
+          catch(e){ return Promise.reject({error:{message:txt}}); }
+        });
+        if(r.status === 204 || r.status === 200){
+          return r.text().then(txt=>txt ? JSON.parse(txt) : {});
+        }
+        return r.json();
+      });
+  }
+
   function del(u,d){
     return fetch(abp.appPath+u,{method:'DELETE',headers:headers(),body:JSON.stringify(d||{})})
       .then(r=>{
@@ -91,9 +105,27 @@
       document.getElementById('CustomersContainer').innerHTML='';
       return;
     }
-    get('api/services/app/Customer/GetList', {skipCount:0, maxResultCount:200, listId: selectedDestinationId})
+    // CustomerDestination tablosunu kullan
+    get('api/services/app/CustomerDestination/GetByDestinationId', {id: selectedDestinationId})
       .then(r=>{
-        customers=r.result.items||r.result||[];
+        console.log('GetByDestinationId response:', r);
+        var items = [];
+        if(r && r.result){
+          if(r.result.items && Array.isArray(r.result.items)){
+            items = r.result.items;
+          } else if(Array.isArray(r.result)){
+            items = r.result;
+          }
+        } else if(Array.isArray(r)){
+          items = r;
+        }
+        // CustomerDestination'dan Customer'a dönüştür
+        customers = items.map(cd => ({
+          id: cd.customerId,
+          name: cd.customerName || '',
+          surName: cd.customerSurName || '',
+          listId: cd.destinationId
+        }));
         renderCustomers(); // renderCustomers içinde ürünler yüklenecek
       })
       .catch(e=>{ console.error('Load customers error:', e); });
@@ -191,16 +223,47 @@
   };
 
   window.deleteCustomer=function(customerId){
-    abp.message.confirm('Bu müşteriyi silmek istediğinizden emin misiniz?', 'Onay', function(isConfirmed){
+    abp.message.confirm('Bu müşteriyi listeden kaldırmak istediğinizden emin misiniz?', 'Onay', function(isConfirmed){
       if(!isConfirmed) return;
-      abp.services.app.customer.delete({id: customerId})
-        .then(function(){
-          loadCustomers();
-          abp.message.success('Müşteri silindi');
+      // CustomerDestination kaydını bul ve sil
+      var customerDest = customers.find(c=>c.id===customerId);
+      if(!customerDest){
+        abp.message.error('Müşteri bulunamadı');
+        return;
+      }
+      // CustomerDestination tablosundan kaydı bul
+      get('api/services/app/CustomerDestination/GetByDestinationId', {id: selectedDestinationId})
+        .then(r=>{
+          var items = [];
+          if(r && r.result){
+            if(r.result.items && Array.isArray(r.result.items)){
+              items = r.result.items;
+            } else if(Array.isArray(r.result)){
+              items = r.result;
+            }
+          } else if(Array.isArray(r)){
+            items = r;
+          }
+          var cd = items.find(x => x.customerId === customerId);
+          if(!cd){
+            abp.message.error('İlişki bulunamadı');
+            return;
+          }
+          // CustomerDestination kaydını sil
+          abp.services.app.customerDestination.delete({id: cd.id})
+            .then(function(){
+              loadCustomers();
+              abp.message.success('Müşteri listeden kaldırıldı');
+            })
+            .catch(function(e){
+              console.error('Remove customer from list error:', e);
+              var errorMsg = e.error?.message || e.message || 'Müşteri listeden kaldırılamadı';
+              abp.message.error(errorMsg);
+            });
         })
         .catch(function(e){
-          console.error('Delete customer error:', e);
-          abp.message.error(e.error?.message || e.message || 'Müşteri silinemedi');
+          console.error('Load customer destinations error:', e);
+          abp.message.error('Müşteri listeden kaldırılamadı');
         });
     });
   };
@@ -253,19 +316,10 @@
           return;
         }
         saveCustomerBtn.disabled=true;
-        // Seçili müşterinin bilgilerini bul
-        var selectedCustomer = allCustomersForSelection.find(c=>c.id===customerId);
-        if(!selectedCustomer){
-          abp.message.error('Müşteri bulunamadı');
-          saveCustomerBtn.disabled=false;
-          return;
-        }
-        // Müşterinin destinasyonunu güncelle
-        put('api/services/app/Customer/Update', {
-          id: customerId,
-          name: selectedCustomer.name||'',
-          surName: selectedCustomer.surName||'',
-          listId: selectedDestinationId
+        // CustomerDestination kaydı oluştur
+        post('api/services/app/CustomerDestination/Create', {
+          customerId: customerId,
+          destinationId: selectedDestinationId
         })
           .then(function(){
             var modal=bootstrap.Modal.getInstance(document.getElementById('AddCustomerModal'));
@@ -275,8 +329,8 @@
             abp.message.success('Müşteri eklendi');
           })
           .catch(e=>{
-            console.error('Update customer error:', e);
-            abp.message.error(e.error?.message || 'Müşteri eklenemedi');
+            console.error('Create customer destination error:', e);
+            abp.message.error(e.error?.message || e.message || 'Müşteri eklenemedi');
           })
           .finally(()=>{ saveCustomerBtn.disabled=false; });
       });
@@ -325,23 +379,40 @@
   var allCustomersForSelection = []; // Cache for customers available for selection
   
   function loadAllCustomersForSelection(){
+    // Tüm müşterileri yükle
     get('api/services/app/Customer/GetList', {skipCount:0, maxResultCount:200})
       .then(r=>{
         var allCustomers=r.result.items||r.result||[];
-        var sel=document.getElementById('AddCustomerSelect');
-        if(!sel) return;
-        sel.innerHTML='<option value="">@L("NotSelected")</option>';
-        allCustomersForSelection = [];
-        // Seçili destinasyona bağlı olmayan müşterileri göster
-        allCustomers.forEach(c=>{
-          if(c.listId!==selectedDestinationId){
-            var o=document.createElement('option');
-            o.value=c.id;
-            o.textContent=(c.name||'')+' '+(c.surName||'');
-            sel.appendChild(o);
-            allCustomersForSelection.push(c); // Cache the customer data
-          }
-        });
+        // Seçili destinasyona bağlı müşterileri al
+        get('api/services/app/CustomerDestination/GetByDestinationId', {id: selectedDestinationId})
+          .then(r2=>{
+            var items = [];
+            if(r2 && r2.result){
+              if(r2.result.items && Array.isArray(r2.result.items)){
+                items = r2.result.items;
+              } else if(Array.isArray(r2.result)){
+                items = r2.result;
+              }
+            } else if(Array.isArray(r2)){
+              items = r2;
+            }
+            var assignedCustomerIds = items.map(cd => cd.customerId);
+            var sel=document.getElementById('AddCustomerSelect');
+            if(!sel) return;
+            sel.innerHTML='<option value="">@L("NotSelected")</option>';
+            allCustomersForSelection = [];
+            // Seçili destinasyona bağlı olmayan müşterileri göster
+            allCustomers.forEach(c=>{
+              if(!assignedCustomerIds.includes(c.id)){
+                var o=document.createElement('option');
+                o.value=c.id;
+                o.textContent=(c.name||'')+' '+(c.surName||'');
+                sel.appendChild(o);
+                allCustomersForSelection.push(c); // Cache the customer data
+              }
+            });
+          })
+          .catch(e=>{ console.error('Load customer destinations error:', e); });
       })
       .catch(e=>{ console.error('Load all customers error:', e); });
   }

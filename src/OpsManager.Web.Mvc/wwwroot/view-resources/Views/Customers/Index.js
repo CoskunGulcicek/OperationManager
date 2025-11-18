@@ -105,7 +105,6 @@
       var tr = document.createElement('tr');
       function td(txt){ var d=document.createElement('td'); d.textContent = txt||''; return d; }
       tr.appendChild(td(c.name + ' ' + (c.surName||'')));
-      tr.appendChild(td(c.listId||''));
       var actions = document.createElement('td');
       var editBtn = document.createElement('button');
       editBtn.className='btn btn-sm btn-primary me-1';
@@ -128,9 +127,8 @@
   }
 
   function refresh(){
-    var filter = document.getElementById('DestinationFilter').value || null;
-    localStorage.setItem('selectedDestinationId', filter||'');
-    loadCustomers(filter).then(renderCustomers).catch(e=>{ console.error('Load cust error:',e); abp.message.error('Failed to load customers'); });
+    // Tüm müşterileri göster, destinasyon filtresi yok
+    loadCustomers(null).then(renderCustomers).catch(e=>{ console.error('Load cust error:',e); abp.message.error('Failed to load customers'); });
   }
 
   function openEditModal(id){
@@ -156,8 +154,6 @@
         form.Id.value = customer.id;
         form.Name.value = customer.name||'';
         form.SurName.value = customer.surName||'';
-        var destSelect = document.getElementById('CustomerEditDestinationSelect');
-        if(destSelect) destSelect.value = customer.listId||'';
         new bootstrap.Modal(document.getElementById('CustomerEditModal')).show();
       });
     }).catch(e=>{
@@ -203,13 +199,11 @@
   }
 
   function wire(){
-    var createBtn = document.getElementById('CreateCustomerBtn');
+      var createBtn = document.getElementById('CreateCustomerBtn');
     if(!createBtn) return;
     createBtn.addEventListener('click', function(){
-      fillDestinationsForCreate().then(function(){
-        document.getElementById('CustomerCreateForm').reset();
-        new bootstrap.Modal(document.getElementById('CustomerCreateModal')).show();
-      });
+      document.getElementById('CustomerCreateForm').reset();
+      new bootstrap.Modal(document.getElementById('CustomerCreateModal')).show();
     });
     var saveBtn = document.getElementById('SaveCustomerBtn');
     if(!saveBtn) return;
@@ -219,7 +213,7 @@
       var data = {
         name: form.Name.value,
         surName: form.SurName.value||null,
-        listId: form.DestinationSelect.value || null
+        listId: null // Artık kullanmıyoruz
       };
       saveBtn.disabled=true;
       post('api/services/app/Customer/Create', data).then(function(){
@@ -236,12 +230,11 @@
     updateBtn.addEventListener('click', function(){
       var form = document.getElementById('CustomerEditForm');
       if(!form.Name.value){ abp.message.warn('Name is required'); return; }
-      var destSelect = document.getElementById('CustomerEditDestinationSelect');
       var data = {
         id: form.Id.value,
         name: form.Name.value,
         surName: form.SurName.value||null,
-        listId: destSelect ? (destSelect.value || null) : null
+        listId: null // Artık kullanmıyoruz
       };
       console.log('Updating customer with data:', data);
       updateBtn.disabled=true;
@@ -259,8 +252,7 @@
       })
       .finally(()=>{ updateBtn.disabled=false; });
     });
-    var destFilter=document.getElementById('DestinationFilter');
-    if(destFilter) destFilter.addEventListener('change', refresh);
+    // Destinasyon filtresi kaldırıldı
   }
 
   function openAssignProduct(customerId){
@@ -273,7 +265,7 @@
   }
 
   function init(){
-    fillDestinations('DestinationFilter').then(refresh);
+    refresh(); // Direkt müşterileri yükle, destinasyon filtresi yok
     wire();
 
     var assignBtn=document.getElementById('AssignProductBtn');

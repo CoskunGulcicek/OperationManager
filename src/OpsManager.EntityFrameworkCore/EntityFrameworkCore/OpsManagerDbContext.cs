@@ -17,6 +17,7 @@ public class OpsManagerDbContext : AbpZeroDbContext<Tenant, Role, User, OpsManag
     public DbSet<Destination> Destinations { get; set; } // added
     public DbSet<Customer> Customers { get; set; } // added
     public DbSet<CustomerProduct> CustomerProducts { get; set; } // added
+    public DbSet<CustomerDestination> CustomerDestinations { get; set; } // added
 
     public OpsManagerDbContext(DbContextOptions<OpsManagerDbContext> options)
         : base(options)
@@ -29,6 +30,10 @@ public class OpsManagerDbContext : AbpZeroDbContext<Tenant, Role, User, OpsManag
 
         modelBuilder.Entity<CustomerProduct>()
             .HasIndex(x => new { x.CustomerId, x.ProductId })
+            .IsUnique();
+            
+        modelBuilder.Entity<CustomerDestination>()
+            .HasIndex(x => new { x.CustomerId, x.DestinationId })
             .IsUnique();
     }
 }

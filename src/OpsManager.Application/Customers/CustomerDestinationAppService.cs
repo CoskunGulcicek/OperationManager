@@ -15,13 +15,16 @@ public class CustomerDestinationAppService : OpsManagerAppServiceBase, ICustomer
 {
     private readonly IRepository<CustomerDestination, Guid> _repository;
     private readonly IRepository<Customer, Guid> _customerRepository;
+    private readonly IRepository<CustomerProduct, Guid> _customerProductRepository;
 
     public CustomerDestinationAppService(
         IRepository<CustomerDestination, Guid> repository,
-        IRepository<Customer, Guid> customerRepository)
+        IRepository<Customer, Guid> customerRepository,
+        IRepository<CustomerProduct, Guid> customerProductRepository)
     {
         _repository = repository;
         _customerRepository = customerRepository;
+        _customerProductRepository = customerProductRepository;
     }
 
     public async Task<ListResultDto<CustomerDestinationDto>> GetByDestinationIdAsync(EntityDto<Guid> input)
@@ -46,12 +49,33 @@ public class CustomerDestinationAppService : OpsManagerAppServiceBase, ICustomer
 
     public async Task<CustomerDestinationDto> CreateAsync(CreateCustomerDestinationDto input)
     {
-        // Check if already exists
+        // Check if already exists in same destination
         var exists = _repository.GetAll()
             .Any(x => x.CustomerId == input.CustomerId && x.DestinationId == input.DestinationId);
         if (exists)
         {
             throw new Abp.UI.UserFriendlyException("Bu müşteri zaten bu destinasyona eklenmiş.");
+        }
+
+        // Bir müşteri sadece 1 destinasyona eklenebilir - eski destinasyon kaydını sil
+        var existingDestination = await _repository.GetAll()
+            .Where(x => x.CustomerId == input.CustomerId)
+            .FirstOrDefaultAsync();
+        
+        if (existingDestination != null)
+        {
+            // Önce müşteriye ait tüm ürünleri sil
+            var customerProducts = await _customerProductRepository.GetAll()
+                .Where(x => x.CustomerId == input.CustomerId)
+                .ToListAsync();
+            
+            foreach (var cp in customerProducts)
+            {
+                await _customerProductRepository.DeleteAsync(cp);
+            }
+            
+            // Eski destinasyon kaydını sil
+            await _repository.DeleteAsync(existingDestination);
         }
 
         var entity = ObjectMapper.Map<CustomerDestination>(input);
@@ -71,7 +95,48 @@ public class CustomerDestinationAppService : OpsManagerAppServiceBase, ICustomer
 
     public async Task DeleteAsync(EntityDto<Guid> input)
     {
+        var entity = await _repository.GetAsync(input.Id);
+        var customerId = entity.CustomerId;
+        
+        // Müşteriye ait tüm ürünleri sil
+        var customerProducts = await _customerProductRepository.GetAll()
+            .Where(x => x.CustomerId == customerId)
+            .ToListAsync();
+        
+        foreach (var cp in customerProducts)
+        {
+            await _customerProductRepository.DeleteAsync(cp);
+        }
+        
+        // CustomerDestination kaydını sil
         await _repository.DeleteAsync(input.Id);
+    }
+
+    public async Task DeleteByDestinationIdAsync(EntityDto<Guid> input)
+    {
+        var destinationId = input.Id;
+        
+        // Bu destinasyona bağlı tüm müşterileri bul
+        var customerDestinations = await _repository.GetAll()
+            .Where(x => x.DestinationId == destinationId)
+            .ToListAsync();
+        
+        // Her müşteri için ürünleri ve CustomerDestination kaydını sil
+        foreach (var cd in customerDestinations)
+        {
+            // Müşteriye ait tüm ürünleri sil
+            var customerProducts = await _customerProductRepository.GetAll()
+                .Where(x => x.CustomerId == cd.CustomerId)
+                .ToListAsync();
+            
+            foreach (var cp in customerProducts)
+            {
+                await _customerProductRepository.DeleteAsync(cp);
+            }
+            
+            // CustomerDestination kaydını sil
+            await _repository.DeleteAsync(cd);
+        }
     }
 }
 

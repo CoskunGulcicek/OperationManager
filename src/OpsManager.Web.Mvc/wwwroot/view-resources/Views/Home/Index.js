@@ -615,6 +615,30 @@
       });
     }
 
+    var clearDestinationBtn=document.getElementById('ClearDestinationBtn');
+    if(clearDestinationBtn){
+      clearDestinationBtn.addEventListener('click', function(){
+        if(!selectedDestinationId){
+          abp.message.warn('Lütfen önce bir destinasyon seçin');
+          return;
+        }
+        abp.message.confirm('Bu işlem destinasyona bağlı tüm müşterileri ve onların ürünlerini silecektir. Emin misiniz?', 'Emin misiniz?', function(isConfirmed){
+          if(isConfirmed){
+            abp.services.app.customerDestination.deleteByDestinationId({id: selectedDestinationId})
+              .then(function(){
+                abp.message.success('Destinasyon başarıyla boşaltıldı');
+                customers=[];
+                customerProducts={};
+                renderCustomers();
+              })
+              .catch(function(error){
+                abp.message.error(error.message || 'Destinasyon boşaltılırken bir hata oluştu');
+              });
+          }
+        });
+      });
+    }
+
     var saveCustomersBtn=document.getElementById('SaveCustomersBtn');
     if(saveCustomersBtn){
       saveCustomersBtn.addEventListener('click', function(){

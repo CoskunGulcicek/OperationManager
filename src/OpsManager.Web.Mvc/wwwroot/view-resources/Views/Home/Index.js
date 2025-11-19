@@ -400,7 +400,7 @@
     });
   }
 
-  function renderProductsCheckboxList(customerId){
+  function renderProductsCheckboxList(customerId, searchTerm){
     var container=document.getElementById('ProductsCheckboxList');
     if(!container) return;
     container.innerHTML='';
@@ -414,12 +414,27 @@
     var existingProducts = customerProducts[customerId] || [];
     var existingProductIds = existingProducts.map(p => p.productId);
     
+    // Ürünleri filtrele (arama terimi varsa)
+    var filteredProducts = products;
+    if(searchTerm && searchTerm.length >= 2){
+      var searchLower = searchTerm.toLowerCase().trim();
+      filteredProducts = products.filter(p => {
+        var name = (p.name || '').toLowerCase();
+        return name.includes(searchLower);
+      });
+    }
+    
     // Ürünleri alfabetik sırala
-    var sortedProducts = [...products].sort((a, b) => {
+    var sortedProducts = [...filteredProducts].sort((a, b) => {
       var nameA = (a.name || '').toLowerCase();
       var nameB = (b.name || '').toLowerCase();
       return nameA.localeCompare(nameB);
     });
+    
+    if(sortedProducts.length === 0){
+      container.innerHTML='<div class="col-12"><p class="text-muted">Arama sonucu bulunamadı</p></div>';
+      return;
+    }
     
     sortedProducts.forEach(product => {
       var isAlreadyAdded = existingProductIds.includes(product.id);
@@ -518,15 +533,16 @@
 
   window.addProductToCustomer=function(customerId){
     document.getElementById('AddProductCustomerId').value=customerId;
+    document.getElementById('ProductSearchInput').value = ''; // Arama inputunu temizle
     
     // Önce müşterinin mevcut ürünlerini yükle, sonra modalı aç
     loadCustomerProducts(customerId).then(function(){
       // Checkbox listesini render et
-      renderProductsCheckboxList(customerId);
+      renderProductsCheckboxList(customerId, '');
       new bootstrap.Modal(document.getElementById('AddProductModal')).show();
     }).catch(function(e){
       // Hata olsa bile modalı aç
-      renderProductsCheckboxList(customerId);
+      renderProductsCheckboxList(customerId, '');
       new bootstrap.Modal(document.getElementById('AddProductModal')).show();
     });
   };
@@ -610,6 +626,10 @@
           return;
         }
         // Mevcut müşterileri yükle (seçili destinasyona bağlı olmayanlar)
+        var customerSearchInput = document.getElementById('CustomerSearchInput');
+        if(customerSearchInput){
+          customerSearchInput.value = ''; // Arama inputunu temizle
+        }
         loadAllCustomersForSelection();
         new bootstrap.Modal(document.getElementById('AddCustomerModal')).show();
       });
@@ -807,11 +827,32 @@
           });
       });
     }
+
+    // Product search input event listener
+    var productSearchInput = document.getElementById('ProductSearchInput');
+    if(productSearchInput){
+      productSearchInput.addEventListener('input', function(){
+        var searchTerm = this.value.trim();
+        var customerId = document.getElementById('AddProductCustomerId').value;
+        if(customerId){
+          renderProductsCheckboxList(customerId, searchTerm);
+        }
+      });
+    }
+
+    // Customer search input event listener
+    var customerSearchInput = document.getElementById('CustomerSearchInput');
+    if(customerSearchInput){
+      customerSearchInput.addEventListener('input', function(){
+        var searchTerm = this.value.trim();
+        renderCustomersCheckboxList(searchTerm);
+      });
+    }
   }
 
   var allCustomersForSelection = []; // Cache for customers available for selection
   
-  function renderCustomersCheckboxList(){
+  function renderCustomersCheckboxList(searchTerm){
     var container=document.getElementById('CustomersCheckboxList');
     if(!container) return;
     container.innerHTML='';
@@ -821,8 +862,23 @@
       return;
     }
     
+    // Müşterileri filtrele (arama terimi varsa)
+    var filteredCustomers = allCustomersForSelection;
+    if(searchTerm && searchTerm.length >= 2){
+      var searchLower = searchTerm.toLowerCase().trim();
+      filteredCustomers = allCustomersForSelection.filter(c => {
+        var fullName = ((c.name || '') + ' ' + (c.surName || '')).trim().toLowerCase();
+        return fullName.includes(searchLower) || (c.name || '').toLowerCase().includes(searchLower) || (c.surName || '').toLowerCase().includes(searchLower);
+      });
+    }
+    
+    if(filteredCustomers.length === 0){
+      container.innerHTML='<div class="col-12"><p class="text-muted">Arama sonucu bulunamadı</p></div>';
+      return;
+    }
+    
     // Müşterileri alfabetik sırala
-    var sortedCustomers = [...allCustomersForSelection].sort((a, b) => {
+    var sortedCustomers = [...filteredCustomers].sort((a, b) => {
       var nameA = ((a.name || '') + ' ' + (a.surName || '')).trim().toLowerCase();
       var nameB = ((b.name || '') + ' ' + (b.surName || '')).trim().toLowerCase();
       return nameA.localeCompare(nameB);
@@ -891,18 +947,20 @@
             allCustomersForSelection = allCustomers.filter(c => !assignedCustomerIds.includes(c.id));
             
             // Checkbox listesini render et
-            renderCustomersCheckboxList();
+            var searchInput = document.getElementById('CustomerSearchInput');
+            renderCustomersCheckboxList(searchInput ? searchInput.value : '');
           })
           .catch(e=>{ 
             console.error('Load customer destinations error:', e);
             allCustomersForSelection = allCustomers;
-            renderCustomersCheckboxList();
+            var searchInput = document.getElementById('CustomerSearchInput');
+            renderCustomersCheckboxList(searchInput ? searchInput.value : '');
           });
       })
       .catch(e=>{ 
         console.error('Load all customers error:', e);
         allCustomersForSelection = [];
-        renderCustomersCheckboxList();
+        renderCustomersCheckboxList('');
       });
   }
 

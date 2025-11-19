@@ -615,33 +615,82 @@
       });
     }
 
-    var saveCustomerBtn=document.getElementById('SaveCustomerBtn');
-    if(saveCustomerBtn){
-      saveCustomerBtn.addEventListener('click', function(){
-        var form=document.getElementById('AddCustomerForm');
-        var customerId=form.CustomerSelect.value;
-        if(!customerId){
-          abp.message.warn('Lütfen bir müşteri seçin');
+    var saveCustomersBtn=document.getElementById('SaveCustomersBtn');
+    if(saveCustomersBtn){
+      saveCustomersBtn.addEventListener('click', function(){
+        if(!selectedDestinationId){
+          abp.message.warn('Lütfen önce bir destinasyon seçin');
           return;
         }
-        saveCustomerBtn.disabled=true;
-        // CustomerDestination kaydı oluştur
-        post('api/services/app/CustomerDestination/Create', {
-          customerId: customerId,
-          destinationId: selectedDestinationId
-        })
-          .then(function(){
+        
+        // Seçili checkbox'ları bul
+        var checkboxes = document.querySelectorAll('#CustomersCheckboxList .customer-checkbox:checked');
+        if(checkboxes.length === 0){
+          abp.message.warn('Lütfen en az bir müşteri seçin');
+          return;
+        }
+        
+        saveCustomersBtn.disabled=true;
+        var promises = [];
+        
+        checkboxes.forEach(function(checkbox){
+          var customerId = checkbox.value;
+          
+          var data = {
+            customerId: customerId,
+            destinationId: selectedDestinationId
+          };
+          
+          promises.push(
+            post('api/services/app/CustomerDestination/Create', data)
+              .catch(function(e){
+                // Hata durumunda hata mesajını logla ama devam et
+                var label = checkbox.nextElementSibling;
+                var customerName = label ? label.textContent.trim() : 'Müşteri';
+                console.error('Create customer destination error for ' + customerName + ':', e);
+                return Promise.reject({customer: customerName, error: e});
+              })
+          );
+        });
+        
+        // Tüm kayıtları bekle
+        Promise.allSettled(promises)
+          .then(function(results){
+            var successCount = 0;
+            var errorCount = 0;
+            var errorMessages = [];
+            
+            results.forEach(function(result, index){
+              if(result.status === 'fulfilled'){
+                successCount++;
+              } else {
+                errorCount++;
+                var checkbox = checkboxes[index];
+                var label = checkbox.nextElementSibling;
+                var customerName = label ? label.textContent.trim() : 'Müşteri';
+                errorMessages.push(customerName);
+              }
+            });
+            
             var modal=bootstrap.Modal.getInstance(document.getElementById('AddCustomerModal'));
             if(modal) modal.hide();
-            form.reset();
+            
+            // Müşteri listesini yeniden yükle
             loadCustomers();
-            abp.message.success('Müşteri eklendi');
+            
+            if(errorCount === 0){
+              abp.message.success(successCount + ' müşteri başarıyla eklendi');
+            } else {
+              abp.message.warn(successCount + ' müşteri eklendi, ' + errorCount + ' müşteri eklenemedi: ' + errorMessages.join(', '));
+            }
           })
-          .catch(e=>{
-            console.error('Create customer destination error:', e);
-            abp.message.error(e.error?.message || e.message || 'Müşteri eklenemedi');
+          .catch(function(e){
+            console.error('Save customers error:', e);
+            abp.message.error('Müşteriler kaydedilirken hata oluştu');
           })
-          .finally(()=>{ saveCustomerBtn.disabled=false; });
+          .finally(function(){
+            saveCustomersBtn.disabled=false;
+          });
       });
     }
 
@@ -738,6 +787,62 @@
 
   var allCustomersForSelection = []; // Cache for customers available for selection
   
+  function renderCustomersCheckboxList(){
+    var container=document.getElementById('CustomersCheckboxList');
+    if(!container) return;
+    container.innerHTML='';
+    
+    if(allCustomersForSelection.length === 0){
+      container.innerHTML='<div class="col-12"><p class="text-muted">Müşteri bulunamadı</p></div>';
+      return;
+    }
+    
+    // Müşterileri alfabetik sırala
+    var sortedCustomers = [...allCustomersForSelection].sort((a, b) => {
+      var nameA = ((a.name || '') + ' ' + (a.surName || '')).trim().toLowerCase();
+      var nameB = ((b.name || '') + ' ' + (b.surName || '')).trim().toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
+    
+    sortedCustomers.forEach(customer => {
+      var col = document.createElement('div');
+      col.className = 'col-md-6 col-lg-4 mb-2';
+      
+      var itemDiv = document.createElement('div');
+      itemDiv.className = 'd-flex align-items-center';
+      itemDiv.style.padding = '6px 8px';
+      itemDiv.style.border = '1px solid #dee2e6';
+      itemDiv.style.borderRadius = '4px';
+      itemDiv.style.minHeight = '40px';
+      
+      // Checkbox
+      var checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'form-check-input customer-checkbox';
+      checkbox.value = customer.id;
+      checkbox.id = 'customer-' + customer.id;
+      checkbox.style.marginTop = '0';
+      checkbox.style.marginRight = '8px';
+      checkbox.style.cursor = 'pointer';
+      
+      // Customer name label
+      var customerName = (customer.name || '') + ' ' + (customer.surName || '');
+      var label = document.createElement('label');
+      label.htmlFor = 'customer-' + customer.id;
+      label.className = 'form-check-label';
+      label.style.margin = '0';
+      label.style.flexGrow = '1';
+      label.style.cursor = 'pointer';
+      label.style.fontSize = '0.9rem';
+      label.textContent = customerName.trim() || 'İsimsiz';
+      
+      itemDiv.appendChild(checkbox);
+      itemDiv.appendChild(label);
+      col.appendChild(itemDiv);
+      container.appendChild(col);
+    });
+  }
+  
   function loadAllCustomersForSelection(){
     // Tüm müşterileri yükle
     get('api/services/app/Customer/GetList', {skipCount:0, maxResultCount:200})
@@ -757,24 +862,24 @@
               items = r2;
             }
             var assignedCustomerIds = items.map(cd => cd.customerId);
-            var sel=document.getElementById('AddCustomerSelect');
-            if(!sel) return;
-            sel.innerHTML='<option value="">Seçiniz</option>';
-            allCustomersForSelection = [];
-            // Seçili destinasyona bağlı olmayan müşterileri göster
-            allCustomers.forEach(c=>{
-              if(!assignedCustomerIds.includes(c.id)){
-                var o=document.createElement('option');
-                o.value=c.id;
-                o.textContent=(c.name||'')+' '+(c.surName||'');
-                sel.appendChild(o);
-                allCustomersForSelection.push(c); // Cache the customer data
-              }
-            });
+            
+            // Seçili destinasyona bağlı olmayan müşterileri filtrele
+            allCustomersForSelection = allCustomers.filter(c => !assignedCustomerIds.includes(c.id));
+            
+            // Checkbox listesini render et
+            renderCustomersCheckboxList();
           })
-          .catch(e=>{ console.error('Load customer destinations error:', e); });
+          .catch(e=>{ 
+            console.error('Load customer destinations error:', e);
+            allCustomersForSelection = allCustomers;
+            renderCustomersCheckboxList();
+          });
       })
-      .catch(e=>{ console.error('Load all customers error:', e); });
+      .catch(e=>{ 
+        console.error('Load all customers error:', e);
+        allCustomersForSelection = [];
+        renderCustomersCheckboxList();
+      });
   }
 
   function init(){

@@ -136,7 +136,7 @@
     if(grid) grid.innerHTML='<div class="col-12"><p class="text-muted">Yükleniyor...</p></div>';
     
     // EntityDto<Guid> alan metodlar genellikle GET endpoint'idir
-    get('api/services/app/CustomerProduct/GetByCustomerId', {id: customerId})
+    return get('api/services/app/CustomerProduct/GetByCustomerId', {id: customerId})
       .then(r=>{
         console.log('GetByCustomerId response:', r);
         var items = [];
@@ -153,11 +153,13 @@
         console.log('Parsed items:', items);
         customerProducts[customerId]=items;
         updateCustomerProducts(customerId);
+        return items;
       })
       .catch(e=>{ 
         console.error('Load customer products error:', e);
         var grid=document.getElementById('products-grid-'+customerId);
         if(grid) grid.innerHTML='<div class="col-12"><p class="text-danger">Ürünler yüklenirken hata oluştu: '+(e.error?.message||e.message||'Bilinmeyen hata')+'</p></div>';
+        return [];
       });
   }
 
@@ -398,11 +400,135 @@
     });
   }
 
+  function renderProductsCheckboxList(customerId){
+    var container=document.getElementById('ProductsCheckboxList');
+    if(!container) return;
+    container.innerHTML='';
+    
+    if(products.length === 0){
+      container.innerHTML='<div class="col-12"><p class="text-muted">Ürün bulunamadı</p></div>';
+      return;
+    }
+    
+    // Müşterinin mevcut ürünlerini al (tekrar eklememek için)
+    var existingProducts = customerProducts[customerId] || [];
+    var existingProductIds = existingProducts.map(p => p.productId);
+    
+    // Ürünleri alfabetik sırala
+    var sortedProducts = [...products].sort((a, b) => {
+      var nameA = (a.name || '').toLowerCase();
+      var nameB = (b.name || '').toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
+    
+    sortedProducts.forEach(product => {
+      var isAlreadyAdded = existingProductIds.includes(product.id);
+      
+      var col = document.createElement('div');
+      col.className = 'col-md-6 col-lg-4 mb-2';
+      
+      var itemDiv = document.createElement('div');
+      itemDiv.className = 'd-flex align-items-center';
+      itemDiv.style.padding = '6px 8px';
+      itemDiv.style.border = '1px solid #dee2e6';
+      itemDiv.style.borderRadius = '4px';
+      itemDiv.style.minHeight = '40px';
+      if(isAlreadyAdded) {
+        itemDiv.style.opacity = '0.6';
+        itemDiv.style.backgroundColor = '#f8f9fa';
+      }
+      
+      // Checkbox
+      var checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'form-check-input product-checkbox';
+      checkbox.value = product.id;
+      checkbox.id = 'product-' + product.id;
+      checkbox.style.marginTop = '0';
+      checkbox.style.marginRight = '8px';
+      checkbox.style.cursor = isAlreadyAdded ? 'not-allowed' : 'pointer';
+      checkbox.disabled = isAlreadyAdded;
+      if(isAlreadyAdded) {
+        checkbox.title = 'Bu ürün zaten ekli';
+      }
+      
+      // Product name label
+      var label = document.createElement('label');
+      label.htmlFor = 'product-' + product.id;
+      label.className = 'form-check-label';
+      label.style.margin = '0';
+      label.style.flexGrow = '1';
+      label.style.cursor = isAlreadyAdded ? 'not-allowed' : 'pointer';
+      label.style.fontSize = '0.9rem';
+      label.textContent = product.name || '';
+      
+      // Quantity ve Unit container (sadece checkbox seçiliyse görünür)
+      var qtyUnitDiv = document.createElement('div');
+      qtyUnitDiv.className = 'd-flex align-items-center gap-1';
+      qtyUnitDiv.style.display = 'none';
+      qtyUnitDiv.style.marginLeft = '8px';
+      
+      // Quantity input
+      var qtyInput = document.createElement('input');
+      qtyInput.type = 'number';
+      qtyInput.className = 'form-control form-control-sm product-qty';
+      qtyInput.setAttribute('data-product-id', product.id);
+      qtyInput.value = '1';
+      qtyInput.min = '1';
+      qtyInput.style.width = '50px';
+      qtyInput.style.padding = '2px 4px';
+      qtyInput.style.fontSize = '0.85rem';
+      qtyInput.disabled = isAlreadyAdded;
+      
+      // Unit select
+      var unitSelect = document.createElement('select');
+      unitSelect.className = 'form-control form-control-sm product-unit';
+      unitSelect.setAttribute('data-product-id', product.id);
+      unitSelect.style.width = '70px';
+      unitSelect.style.padding = '2px 4px';
+      unitSelect.style.fontSize = '0.85rem';
+      unitSelect.disabled = isAlreadyAdded;
+      ['adet','kg','kasa'].forEach(u => {
+        var opt = document.createElement('option');
+        opt.value = u;
+        opt.textContent = u;
+        if(u === 'adet') opt.selected = true;
+        unitSelect.appendChild(opt);
+      });
+      
+      qtyUnitDiv.appendChild(qtyInput);
+      qtyUnitDiv.appendChild(unitSelect);
+      
+      // Checkbox değiştiğinde quantity ve unit'i göster/gizle
+      checkbox.addEventListener('change', function(){
+        if(this.checked && !isAlreadyAdded){
+          qtyUnitDiv.style.display = 'flex';
+        } else {
+          qtyUnitDiv.style.display = 'none';
+        }
+      });
+      
+      itemDiv.appendChild(checkbox);
+      itemDiv.appendChild(label);
+      itemDiv.appendChild(qtyUnitDiv);
+      col.appendChild(itemDiv);
+      container.appendChild(col);
+    });
+  }
+
   window.addProductToCustomer=function(customerId){
     document.getElementById('AddProductCustomerId').value=customerId;
-    document.getElementById('AddProductForm').reset();
-    document.getElementById('AddProductCustomerId').value=customerId;
-    new bootstrap.Modal(document.getElementById('AddProductModal')).show();
+    
+    // Önce müşterinin mevcut ürünlerini yükle, sonra modalı aç
+    loadCustomerProducts(customerId).then(function(){
+      // Checkbox listesini render et
+      renderProductsCheckboxList(customerId);
+      new bootstrap.Modal(document.getElementById('AddProductModal')).show();
+    }).catch(function(e){
+      // Hata olsa bile modalı aç
+      renderProductsCheckboxList(customerId);
+      new bootstrap.Modal(document.getElementById('AddProductModal')).show();
+    });
   };
 
   window.deleteCustomer=function(customerId){
@@ -519,42 +645,93 @@
       });
     }
 
-    var saveProductBtn=document.getElementById('SaveProductBtn');
-    if(saveProductBtn){
-      saveProductBtn.addEventListener('click', function(){
-        var form=document.getElementById('AddProductForm');
-        var customerId=form.CustomerId.value;
-        if(!form.ProductId.value){
-          abp.message.warn('Lütfen bir ürün seçin');
+    var saveProductsBtn=document.getElementById('SaveProductsBtn');
+    if(saveProductsBtn){
+      saveProductsBtn.addEventListener('click', function(){
+        var customerId=document.getElementById('AddProductCustomerId').value;
+        if(!customerId){
+          abp.message.warn('Müşteri bulunamadı');
           return;
         }
-        if(!form.Unit.value){
-          abp.message.warn('Lütfen bir birim seçin');
+        
+        // Seçili checkbox'ları bul
+        var checkboxes = document.querySelectorAll('#ProductsCheckboxList .product-checkbox:checked');
+        if(checkboxes.length === 0){
+          abp.message.warn('Lütfen en az bir ürün seçin');
           return;
         }
-        var product=products.find(p=>p.id===form.ProductId.value);
-        var data={
-          customerId: customerId,
-          productId: form.ProductId.value,
-          productName: product ? product.name : '',
-          quantity: parseInt(form.Quantity.value)||1,
-          unit: form.Unit.value
-        };
-        saveProductBtn.disabled=true;
-        post('api/services/app/CustomerProduct/Create', data)
-          .then(function(){
+        
+        saveProductsBtn.disabled=true;
+        var promises = [];
+        
+        checkboxes.forEach(function(checkbox){
+          var productId = checkbox.value;
+          var product = products.find(p => p.id === productId);
+          if(!product) return;
+          
+          // Quantity ve unit değerlerini al
+          var qtyInput = document.querySelector('.product-qty[data-product-id="' + productId + '"]');
+          var unitSelect = document.querySelector('.product-unit[data-product-id="' + productId + '"]');
+          
+          var quantity = qtyInput ? (parseInt(qtyInput.value) || 1) : 1;
+          var unit = unitSelect ? (unitSelect.value || 'adet') : 'adet';
+          
+          var data = {
+            customerId: customerId,
+            productId: productId,
+            productName: product.name || '',
+            quantity: quantity,
+            unit: unit
+          };
+          
+          promises.push(
+            post('api/services/app/CustomerProduct/Create', data)
+              .catch(function(e){
+                // Hata durumunda hata mesajını logla ama devam et
+                console.error('Create product error for ' + product.name + ':', e);
+                return Promise.reject({product: product.name, error: e});
+              })
+          );
+        });
+        
+        // Tüm kayıtları bekle
+        Promise.allSettled(promises)
+          .then(function(results){
+            var successCount = 0;
+            var errorCount = 0;
+            var errorMessages = [];
+            
+            results.forEach(function(result, index){
+              if(result.status === 'fulfilled'){
+                successCount++;
+              } else {
+                errorCount++;
+                var checkbox = checkboxes[index];
+                var label = checkbox.nextElementSibling;
+                var productName = label ? label.textContent.trim() : 'Ürün';
+                errorMessages.push(productName);
+              }
+            });
+            
             var modal=bootstrap.Modal.getInstance(document.getElementById('AddProductModal'));
             if(modal) modal.hide();
-            form.reset();
-            form.CustomerId.value=customerId;
+            
+            // Müşterinin ürünlerini yeniden yükle
             loadCustomerProducts(customerId);
-            abp.message.success('Ürün eklendi');
+            
+            if(errorCount === 0){
+              abp.message.success(successCount + ' ürün başarıyla eklendi');
+            } else {
+              abp.message.warn(successCount + ' ürün eklendi, ' + errorCount + ' ürün eklenemedi: ' + errorMessages.join(', '));
+            }
           })
-          .catch(e=>{
-            console.error('Create product error:', e);
-            abp.message.error(e.error?.message || 'Ürün eklenemedi');
+          .catch(function(e){
+            console.error('Save products error:', e);
+            abp.message.error('Ürünler kaydedilirken hata oluştu');
           })
-          .finally(()=>{ saveProductBtn.disabled=false; });
+          .finally(function(){
+            saveProductsBtn.disabled=false;
+          });
       });
     }
   }

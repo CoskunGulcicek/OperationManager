@@ -25,13 +25,12 @@
         <div class="card-body">
           <div class="row">
             <div class="col-md-4">
-              <label>@L("Destinations")</label>
               <select id="DestinationSelect" class="form-control">
                 <option value="">Seçiniz</option>
               </select>
             </div>
             <div class="col-md-8 text-end">
-              <button class="btn btn-warning" id="AddPersonBtn">Kişi Ekle</button>
+              <button class="btn btn-warning" id="AddPersonBtn">Destinasyona Kişi Ekle</button>
             </div>
           </div>
         </div>
@@ -45,41 +44,23 @@
 </div>
 </section>
 
-<!-- Müşteriye Ürün Ekleme Modalı -->
+<!-- Müşteriye Ürün Ekleme Modalı (Checkbox List) -->
 <div class="modal fade" id="AddProductModal" tabindex="-1" role="dialog" aria-hidden="true">
-  <div class="modal-dialog" role="document">
+  <div class="modal-dialog modal-lg" role="document">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Ürün Ekle</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body">
-        <form id="AddProductForm">
-          <input type="hidden" name="CustomerId" id="AddProductCustomerId" />
-          <div class="mb-3">
-            <label>@L("Products")</label>
-            <select name="ProductId" id="AddProductSelect" class="form-control" required>
-              <option value="">@L("NotSelected")</option>
-            </select>
-          </div>
-          <div class="mb-3">
-            <label>Miktar</label>
-            <input type="number" name="Quantity" class="form-control" value="1" min="1" required/>
-          </div>
-          <div class="mb-3">
-            <label>Birim</label>
-            <select name="Unit" id="AddProductUnit" class="form-control" required>
-              <option value="">@L("NotSelected")</option>
-              <option value="kg">kg</option>
-              <option value="adet">adet</option>
-              <option value="kasa">kasa</option>
-            </select>
-          </div>
-        </form>
+      <div class="modal-body" style="max-height: 600px; overflow-y: auto;">
+        <input type="hidden" id="AddProductCustomerId" />
+        <div id="ProductsCheckboxList" class="row">
+          <!-- Ürünler buraya checkbox olarak eklenecek -->
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button>
-        <button class="btn btn-primary" id="SaveProductBtn">@L("Save")</button>
+        <button class="btn btn-primary" id="SaveProductsBtn">Kayıt Et</button>
       </div>
     </div>
   </div>

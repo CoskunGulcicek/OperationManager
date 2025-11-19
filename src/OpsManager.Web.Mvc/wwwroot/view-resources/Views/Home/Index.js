@@ -189,9 +189,11 @@
       cardBody.style.maxHeight='500px';
       cardBody.style.overflowY='auto';
       var gridDiv=document.createElement('div');
-      gridDiv.className='row g-1';
+      gridDiv.className='row';
+      gridDiv.style.margin='0';
+      gridDiv.style.gap='2px';
       gridDiv.id='products-grid-'+c.id;
-      gridDiv.innerHTML='<div class="col-12"><p class="text-muted mb-0" style="font-size:0.8rem">Yükleniyor...</p></div>';
+      gridDiv.innerHTML='<div class="col-12"><p class="text-muted mb-0" style="font-size:0.75rem; padding:2px">Yükleniyor...</p></div>';
       cardBody.appendChild(gridDiv);
       
       customerCard.appendChild(cardHeader);
@@ -209,41 +211,54 @@
     var items=customerProducts[customerId]||[];
     grid.innerHTML='';
     if(items.length===0){
-      grid.innerHTML='<div class="col-12"><p class="text-muted mb-0" style="font-size:0.8rem">Henüz ürün eklenmemiş</p></div>';
+      grid.innerHTML='<div class="col-12"><p class="text-muted mb-0" style="font-size:0.75rem; padding:2px">Henüz ürün eklenmemiş</p></div>';
       return;
     }
     items.forEach(cp=>{
       var col=document.createElement('div');
-      col.className='col-xl-2 col-lg-3 col-md-4 col-sm-6 col-6';
+      col.className='col-xl-1 col-lg-2 col-md-3 col-sm-4 col-4';
       col.id='product-'+cp.id;
-      col.style.padding='2px';
+      col.style.padding='1px';
       
       var card=document.createElement('div');
       card.className='card border';
-      card.style.fontSize='0.8rem';
+      card.style.fontSize='0.7rem';
       card.style.margin='0';
+      card.style.borderWidth='1px';
+      card.style.borderRadius='3px';
       
       var cardBody=document.createElement('div');
-      cardBody.className='card-body p-1';
+      cardBody.className='card-body';
+      cardBody.style.padding='3px 4px';
+      cardBody.style.minHeight='auto';
       
       var productName=document.createElement('div');
       productName.className='mb-1';
-      productName.style.fontSize='0.75rem';
+      productName.style.fontSize='0.7rem';
       productName.style.fontWeight='600';
-      productName.style.lineHeight='1.2';
+      productName.style.lineHeight='1.1';
+      productName.style.marginBottom='1px';
+      productName.style.whiteSpace='nowrap';
+      productName.style.overflow='hidden';
+      productName.style.textOverflow='ellipsis';
       productName.innerHTML=(cp.productName||'');
       
       var controlsDiv=document.createElement('div');
-      controlsDiv.className='d-flex align-items-center gap-1';
+      controlsDiv.className='d-flex align-items-center';
+      controlsDiv.style.gap='1px';
+      controlsDiv.style.flexWrap='nowrap';
       
       // Quantity input
       var qtyInput=document.createElement('input');
       qtyInput.type='number';
       qtyInput.className='form-control form-control-sm';
-      qtyInput.style.width='45px';
-      qtyInput.style.height='28px';
-      qtyInput.style.fontSize='0.75rem';
-      qtyInput.style.padding='2px 4px';
+      qtyInput.style.width='35px';
+      qtyInput.style.height='22px';
+      qtyInput.style.fontSize='0.65rem';
+      qtyInput.style.padding='0 2px';
+      qtyInput.style.lineHeight='1';
+      qtyInput.style.margin='0';
+      qtyInput.style.border='1px solid #ced4da';
       qtyInput.value=cp.quantity||1;
       qtyInput.min='1';
       qtyInput.setAttribute('data-original-quantity', cp.quantity||1);
@@ -252,10 +267,13 @@
       // Unit select
       var unitSelect=document.createElement('select');
       unitSelect.className='form-control form-control-sm';
-      unitSelect.style.width='65px';
-      unitSelect.style.height='28px';
-      unitSelect.style.fontSize='0.75rem';
-      unitSelect.style.padding='2px 4px';
+      unitSelect.style.width='50px';
+      unitSelect.style.height='22px';
+      unitSelect.style.fontSize='0.65rem';
+      unitSelect.style.padding='0 2px';
+      unitSelect.style.lineHeight='1';
+      unitSelect.style.margin='0';
+      unitSelect.style.border='1px solid #ced4da';
       var originalUnit = (cp.unit || 'adet').trim().toLowerCase();
       // Normalize original unit
       if(!['adet','kg','kasa'].includes(originalUnit)){
@@ -274,10 +292,13 @@
       // Update button (hidden by default)
       var updateBtn=document.createElement('button');
       updateBtn.className='btn btn-sm btn-success';
-      updateBtn.style.width='28px';
-      updateBtn.style.height='28px';
+      updateBtn.style.width='22px';
+      updateBtn.style.height='22px';
       updateBtn.style.padding='0';
-      updateBtn.style.fontSize='0.75rem';
+      updateBtn.style.fontSize='0.6rem';
+      updateBtn.style.lineHeight='1';
+      updateBtn.style.minWidth='22px';
+      updateBtn.style.border='none';
       updateBtn.innerHTML='✓';
       updateBtn.style.display='none';
       updateBtn.setAttribute('data-product-id', cp.id);
@@ -287,10 +308,13 @@
       // Delete button
       var deleteBtn=document.createElement('button');
       deleteBtn.className='btn btn-sm btn-danger';
-      deleteBtn.style.width='28px';
-      deleteBtn.style.height='28px';
+      deleteBtn.style.width='22px';
+      deleteBtn.style.height='22px';
       deleteBtn.style.padding='0';
-      deleteBtn.style.fontSize='0.75rem';
+      deleteBtn.style.fontSize='0.6rem';
+      deleteBtn.style.lineHeight='1';
+      deleteBtn.style.minWidth='22px';
+      deleteBtn.style.border='none';
       deleteBtn.innerHTML='×';
       deleteBtn.title='Sil';
       deleteBtn.onclick=function(){ deleteCustomerProduct(cp.id, customerId); };

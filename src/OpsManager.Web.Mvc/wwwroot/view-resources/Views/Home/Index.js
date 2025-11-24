@@ -62,6 +62,12 @@
   var customers = [];
   var products = [];
   var customerProducts = {}; // customerId -> products array
+  var calculatedProducts = []; // Hesaplanan ürün listesi (yazdırma için)
+
+  function normalizeQuantity(value){
+    var num = parseInt(value, 10);
+    return isNaN(num) ? 0 : num;
+  }
 
   function loadDestinations(){
     return get('api/services/app/Destination/GetList', {skipCount:0, maxResultCount:200})
@@ -267,9 +273,10 @@
       qtyInput.style.lineHeight='1';
       qtyInput.style.margin='0';
       qtyInput.style.border='1px solid #ced4da';
-      qtyInput.value=cp.quantity||1;
-      qtyInput.min='1';
-      qtyInput.setAttribute('data-original-quantity', cp.quantity||1);
+      var initialQty = normalizeQuantity(cp.quantity);
+      qtyInput.value=initialQty;
+      qtyInput.min='0';
+      qtyInput.setAttribute('data-original-quantity', initialQty);
       qtyInput.setAttribute('data-product-id', cp.id);
       
       // Unit select
@@ -296,6 +303,7 @@
         if(u===originalUnit) opt.selected=true;
         unitSelect.appendChild(opt);
       });
+      unitSelect.classList.add('d-none');
       
       // Update button (hidden by default)
       var updateBtn=document.createElement('button');
@@ -334,14 +342,14 @@
       
       // Change detection
       function checkChanges(){
-        var originalQty=parseInt(qtyInput.getAttribute('data-original-quantity'))||1;
+        var originalQty=normalizeQuantity(qtyInput.getAttribute('data-original-quantity'));
         var originalUnit=unitSelect.getAttribute('data-original-unit')||'adet';
-        var currentQty=parseInt(qtyInput.value)||1;
+        var currentQty=normalizeQuantity(qtyInput.value);
         var currentUnit=unitSelect.value||'adet';
         
         // Normalize values for comparison
-        var origQty = parseInt(originalQty) || 1;
-        var currQty = parseInt(currentQty) || 1;
+        var origQty = normalizeQuantity(originalQty);
+        var currQty = normalizeQuantity(currentQty);
         var origUnitStr = String(originalUnit).trim().toLowerCase();
         var currUnitStr = String(currentUnit).trim().toLowerCase();
         
@@ -369,7 +377,7 @@
       updateBtn.addEventListener('click', function(){
         var productId=this.getAttribute('data-product-id');
         var custId=this.getAttribute('data-customer-id');
-        var qty=parseInt(qtyInput.value)||1;
+        var qty=normalizeQuantity(qtyInput.value);
         var unit=unitSelect.value;
         
         updateBtn.disabled=true;
@@ -494,8 +502,8 @@
       qtyInput.type = 'number';
       qtyInput.className = 'form-control form-control-sm product-qty';
       qtyInput.setAttribute('data-product-id', product.id);
-      qtyInput.value = '1';
-      qtyInput.min = '1';
+      qtyInput.value = '0';
+      qtyInput.min = '0';
       qtyInput.style.width = '50px';
       qtyInput.style.padding = '2px 4px';
       qtyInput.style.fontSize = '0.85rem';
@@ -509,6 +517,7 @@
       unitSelect.style.padding = '2px 4px';
       unitSelect.style.fontSize = '0.85rem';
       unitSelect.disabled = isAlreadyAdded;
+      unitSelect.classList.add('d-none');
       ['adet','kg','kasa'].forEach(u => {
         var opt = document.createElement('option');
         opt.value = u;
@@ -772,7 +781,7 @@
           var qtyInput = document.querySelector('.product-qty[data-product-id="' + productId + '"]');
           var unitSelect = document.querySelector('.product-unit[data-product-id="' + productId + '"]');
           
-          var quantity = qtyInput ? (parseInt(qtyInput.value) || 1) : 1;
+          var quantity = qtyInput ? normalizeQuantity(qtyInput.value) : 0;
           var unit = unitSelect ? (unitSelect.value || 'adet') : 'adet';
           
           var data = {
@@ -989,6 +998,9 @@
         return nameA.localeCompare(nameB);
       });
 
+      // Global değişkende sakla (yazdırma için)
+      calculatedProducts = sortedProducts;
+
       // Modal'ı doldur
       renderCalculationResults(sortedProducts);
       new bootstrap.Modal(document.getElementById('CalculationResultModal')).show();
@@ -1007,33 +1019,49 @@
       return;
     }
 
-    var html = '<table class="table table-striped table-bordered" id="CalculationResultsTable">';
-    html += '<thead class="table-dark"><tr><th style="width: 70%;">Ürün Adı</th><th style="width: 15%;">Birim</th><th style="width: 15%; text-align: right;">Toplam Miktar</th></tr></thead>';
-    html += '<tbody>';
-
-    products.forEach(function(product){
-      html += '<tr>';
-      html += '<td>' + (product.productName || 'İsimsiz') + '</td>';
-      html += '<td>' + (product.unit || 'adet') + '</td>';
-      html += '<td style="text-align: right; font-weight: bold;">' + (product.totalQuantity || 0) + '</td>';
-      html += '</tr>';
+    // 4 sütunlu grid formatında göster
+    var html = '<div id="CalculationResultsGrid" style="margin: 0; padding: 10px;">';
+    
+    var currentRow = null;
+    products.forEach(function(product, index){
+      if(index % 4 === 0){
+        if(currentRow) html += '</div>'; // Önceki satırı kapat
+        html += '<div class="row" style="margin: 0; width: 100%;">'; // Yeni satır başlat
+        currentRow = true;
+      }
+      
+      var productName = (product.productName || 'İsimsiz');
+      var quantity = (product.totalQuantity || 0);
+      var displayText = productName + ' ' + quantity;
+      
+      html += '<div class="col-3" style="padding: 4px 8px; font-size: 0.9rem; color: #333;">';
+      html += '<div style="padding: 2px 0;">' + displayText + '</div>';
+      html += '</div>';
     });
-
-    html += '</tbody></table>';
+    
+    // Son satırı kapat
+    if(currentRow){
+      var remaining = products.length % 4;
+      if(remaining > 0){
+        // Eksik sütunları doldur
+        for(var i = remaining; i < 4; i++){
+          html += '<div class="col-3" style="padding: 4px 8px;"></div>';
+        }
+      }
+      html += '</div>'; // Son satırı kapat
+    }
+    html += '</div>'; // Ana container'ı kapat
+    
     container.innerHTML = html;
   }
 
   function printCalculationResults(){
-    var printWindow = window.open('', '_blank');
-    var container = document.getElementById('CalculationResultBody');
-    if(!container) return;
-
-    var table = container.querySelector('table');
-    if(!table){
+    if(!calculatedProducts || calculatedProducts.length === 0){
       abp.message.warn('Yazdırılacak içerik bulunamadı');
       return;
     }
 
+    var printWindow = window.open('', '_blank');
     var destinationSelect = document.getElementById('DestinationSelect');
     var destinationName = destinationSelect ? destinationSelect.options[destinationSelect.selectedIndex].text : 'Bilinmeyen Destinasyon';
     var currentDate = new Date().toLocaleString('tr-TR');
@@ -1041,20 +1069,27 @@
     var printContent = '<!DOCTYPE html>';
     printContent += '<html><head><title>Toplam Ürün Listesi</title>';
     printContent += '<style>';
-    printContent += 'body { font-family: Arial, sans-serif; margin: 20px; }';
+    printContent += 'body { font-family: Arial, sans-serif; margin: 20px; background-color: #e8e4e8; }';
     printContent += 'h1 { color: #333; margin-bottom: 10px; }';
     printContent += 'h3 { color: #666; margin-bottom: 20px; }';
-    printContent += 'table { width: 100%; border-collapse: collapse; margin-top: 20px; }';
-    printContent += 'th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }';
-    printContent += 'th { background-color: #4CAF50; color: white; font-weight: bold; }';
-    printContent += 'tr:nth-child(even) { background-color: #f2f2f2; }';
-    printContent += 'td:last-child { text-align: right; font-weight: bold; }';
-    printContent += '@media print { body { margin: 0; } @page { margin: 1cm; } }';
+    printContent += '.products-container { display: flex; flex-wrap: wrap; gap: 0; margin-top: 20px; }';
+    printContent += '.product-item { width: 25%; padding: 8px 12px; font-size: 14px; color: #333; box-sizing: border-box; }';
+    printContent += '.product-item:nth-child(4n+1) { clear: left; }';
+    printContent += '@media print { body { margin: 0; background-color: #e8e4e8; } @page { margin: 1cm; } }';
     printContent += '</style></head><body>';
     printContent += '<h1>Toplam Ürün Listesi</h1>';
     printContent += '<h3>Destinasyon: ' + destinationName + '</h3>';
     printContent += '<p><strong>Tarih:</strong> ' + currentDate + '</p>';
-    printContent += table.outerHTML;
+    printContent += '<div class="products-container">';
+    
+    calculatedProducts.forEach(function(product){
+      var productName = (product.productName || 'İsimsiz');
+      var quantity = (product.totalQuantity || 0);
+      var displayText = productName + ' ' + quantity;
+      printContent += '<div class="product-item">' + displayText + '</div>';
+    });
+    
+    printContent += '</div>';
     printContent += '</body></html>';
 
     printWindow.document.write(printContent);

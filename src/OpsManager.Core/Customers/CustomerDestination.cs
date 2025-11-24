@@ -17,3 +17,4 @@ public class CustomerDestination : AuditedEntity<Guid>
     public Guid DestinationId { get; set; }
 }
 
+

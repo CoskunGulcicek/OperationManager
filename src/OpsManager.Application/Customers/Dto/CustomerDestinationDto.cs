@@ -13,3 +13,4 @@ public class CustomerDestinationDto : EntityDto<Guid>
     public string CustomerSurName { get; set; }
 }
 
+

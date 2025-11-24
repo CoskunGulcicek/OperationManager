@@ -16,3 +16,4 @@ public class UpdateCustomerProductDto : IEntityDto<Guid>
     public string Unit { get; set; } // kg/adet/kasa
 }
 
+

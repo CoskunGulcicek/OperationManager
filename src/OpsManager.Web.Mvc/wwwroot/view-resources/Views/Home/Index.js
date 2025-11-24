@@ -168,6 +168,12 @@
     if(!container) return;
     container.innerHTML='';
     
+    // Hesapla butonunu göster/gizle
+    var calcButtonsContainer = document.getElementById('CalculationButtonsContainer');
+    if(calcButtonsContainer){
+      calcButtonsContainer.style.display = customers.length > 0 ? 'block' : 'none';
+    }
+    
     if(customers.length === 0){
       container.innerHTML='<div class="col-12"><p class="text-muted">Henüz müşteri eklenmemiş.</p></div>';
       return;
@@ -848,6 +854,26 @@
         renderCustomersCheckboxList(searchTerm);
       });
     }
+
+    // Calculate button event listener
+    var calculateBtn = document.getElementById('CalculateBtn');
+    if(calculateBtn){
+      calculateBtn.addEventListener('click', function(){
+        if(!selectedDestinationId){
+          abp.message.warn('Lütfen önce bir destinasyon seçin');
+          return;
+        }
+        calculateTotalProducts();
+      });
+    }
+
+    // Print calculation button event listener
+    var printCalculationBtn = document.getElementById('PrintCalculationBtn');
+    if(printCalculationBtn){
+      printCalculationBtn.addEventListener('click', function(){
+        printCalculationResults();
+      });
+    }
   }
 
   var allCustomersForSelection = []; // Cache for customers available for selection
@@ -923,6 +949,125 @@
     });
   }
   
+  function calculateTotalProducts(){
+    if(!selectedDestinationId || customers.length === 0){
+      abp.message.warn('Hesaplama yapılacak müşteri bulunamadı');
+      return;
+    }
+
+    // Tüm müşterilerin ürünlerini topla
+    var aggregatedProducts = {}; // Key: productName_unit, Value: {productName, unit, totalQuantity}
+
+    // Önce tüm müşterilerin ürünlerini yükle
+    var promises = customers.map(function(customer){
+      return loadCustomerProducts(customer.id);
+    });
+
+    Promise.all(promises).then(function(){
+      // Tüm müşterilerin ürünlerini birleştir
+      customers.forEach(function(customer){
+        var customerProds = customerProducts[customer.id] || [];
+        customerProds.forEach(function(cp){
+          var key = (cp.productName || '').trim().toLowerCase() + '_' + (cp.unit || 'adet').toLowerCase();
+          
+          if(!aggregatedProducts[key]){
+            aggregatedProducts[key] = {
+              productName: cp.productName || '',
+              unit: cp.unit || 'adet',
+              totalQuantity: 0
+            };
+          }
+          
+          aggregatedProducts[key].totalQuantity += parseInt(cp.quantity || 0);
+        });
+      });
+
+      // Array'e dönüştür ve alfabetik sırala
+      var sortedProducts = Object.values(aggregatedProducts).sort(function(a, b){
+        var nameA = (a.productName || '').toLowerCase();
+        var nameB = (b.productName || '').toLowerCase();
+        return nameA.localeCompare(nameB);
+      });
+
+      // Modal'ı doldur
+      renderCalculationResults(sortedProducts);
+      new bootstrap.Modal(document.getElementById('CalculationResultModal')).show();
+    }).catch(function(e){
+      console.error('Calculate products error:', e);
+      abp.message.error('Hesaplama yapılırken bir hata oluştu');
+    });
+  }
+
+  function renderCalculationResults(products){
+    var container = document.getElementById('CalculationResultBody');
+    if(!container) return;
+
+    if(products.length === 0){
+      container.innerHTML = '<div class="alert alert-info">Henüz ürün eklenmemiş.</div>';
+      return;
+    }
+
+    var html = '<table class="table table-striped table-bordered" id="CalculationResultsTable">';
+    html += '<thead class="table-dark"><tr><th style="width: 70%;">Ürün Adı</th><th style="width: 15%;">Birim</th><th style="width: 15%; text-align: right;">Toplam Miktar</th></tr></thead>';
+    html += '<tbody>';
+
+    products.forEach(function(product){
+      html += '<tr>';
+      html += '<td>' + (product.productName || 'İsimsiz') + '</td>';
+      html += '<td>' + (product.unit || 'adet') + '</td>';
+      html += '<td style="text-align: right; font-weight: bold;">' + (product.totalQuantity || 0) + '</td>';
+      html += '</tr>';
+    });
+
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  }
+
+  function printCalculationResults(){
+    var printWindow = window.open('', '_blank');
+    var container = document.getElementById('CalculationResultBody');
+    if(!container) return;
+
+    var table = container.querySelector('table');
+    if(!table){
+      abp.message.warn('Yazdırılacak içerik bulunamadı');
+      return;
+    }
+
+    var destinationSelect = document.getElementById('DestinationSelect');
+    var destinationName = destinationSelect ? destinationSelect.options[destinationSelect.selectedIndex].text : 'Bilinmeyen Destinasyon';
+    var currentDate = new Date().toLocaleString('tr-TR');
+
+    var printContent = '<!DOCTYPE html>';
+    printContent += '<html><head><title>Toplam Ürün Listesi</title>';
+    printContent += '<style>';
+    printContent += 'body { font-family: Arial, sans-serif; margin: 20px; }';
+    printContent += 'h1 { color: #333; margin-bottom: 10px; }';
+    printContent += 'h3 { color: #666; margin-bottom: 20px; }';
+    printContent += 'table { width: 100%; border-collapse: collapse; margin-top: 20px; }';
+    printContent += 'th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }';
+    printContent += 'th { background-color: #4CAF50; color: white; font-weight: bold; }';
+    printContent += 'tr:nth-child(even) { background-color: #f2f2f2; }';
+    printContent += 'td:last-child { text-align: right; font-weight: bold; }';
+    printContent += '@media print { body { margin: 0; } @page { margin: 1cm; } }';
+    printContent += '</style></head><body>';
+    printContent += '<h1>Toplam Ürün Listesi</h1>';
+    printContent += '<h3>Destinasyon: ' + destinationName + '</h3>';
+    printContent += '<p><strong>Tarih:</strong> ' + currentDate + '</p>';
+    printContent += table.outerHTML;
+    printContent += '</body></html>';
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.focus();
+    
+    // Biraz bekle sonra yazdır (içeriğin yüklenmesi için)
+    setTimeout(function(){
+      printWindow.print();
+      printWindow.close();
+    }, 250);
+  }
+
   function loadAllCustomersForSelection(){
     // Tüm müşterileri yükle
     get('api/services/app/Customer/GetList', {skipCount:0, maxResultCount:200})

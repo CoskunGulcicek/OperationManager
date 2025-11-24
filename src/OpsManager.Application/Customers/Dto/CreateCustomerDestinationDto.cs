@@ -14,3 +14,4 @@ public class CreateCustomerDestinationDto
     public Guid DestinationId { get; set; }
 }
 
+

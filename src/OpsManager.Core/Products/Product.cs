@@ -19,4 +19,6 @@ public class Product : AuditedEntity<Guid>
     [StringLength(64)]
     [Column("Type")]
     public string Category { get; set; }
+
+    public bool IsFavorite { get; set; }
 }

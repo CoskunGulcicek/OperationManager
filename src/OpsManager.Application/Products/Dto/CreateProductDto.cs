@@ -13,4 +13,6 @@ public class CreateProductDto
     [Required]
     [StringLength(64)]
     public string Category { get; set; }
+
+    public bool IsFavorite { get; set; }
 }

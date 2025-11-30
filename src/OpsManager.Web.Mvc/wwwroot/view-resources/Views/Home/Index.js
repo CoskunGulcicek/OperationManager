@@ -428,14 +428,19 @@
     var existingProducts = customerProducts[customerId] || [];
     var existingProductIds = existingProducts.map(p => p.productId);
     
-    // Ürünleri filtrele (arama terimi varsa)
+    // Ürünleri filtrele
     var filteredProducts = products;
+    
+    // Arama yapılmışsa: tüm arama sonuçlarını göster
     if(searchTerm && searchTerm.length >= 2){
       var searchLower = searchTerm.toLowerCase().trim();
       filteredProducts = products.filter(p => {
         var name = (p.name || '').toLowerCase();
         return name.includes(searchLower);
       });
+    } else {
+      // Arama yoksa: sadece favori ürünleri göster
+      filteredProducts = products.filter(p => p.isFavorite === true);
     }
     
     // Ürünleri alfabetik sırala
@@ -445,8 +450,17 @@
       return nameA.localeCompare(nameB);
     });
     
+    // Maksimum 21 ürün göster
+    if(sortedProducts.length > 21){
+      sortedProducts = sortedProducts.slice(0, 21);
+    }
+    
     if(sortedProducts.length === 0){
-      container.innerHTML='<div class="col-12"><p class="text-muted">Arama sonucu bulunamadı</p></div>';
+      if(searchTerm && searchTerm.length >= 2){
+        container.innerHTML='<div class="col-12"><p class="text-muted">Arama sonucu bulunamadı</p></div>';
+      } else {
+        container.innerHTML='<div class="col-12"><p class="text-muted">Favori ürün bulunamadı. Arama yaparak ürün arayabilirsiniz.</p></div>';
+      }
       return;
     }
     

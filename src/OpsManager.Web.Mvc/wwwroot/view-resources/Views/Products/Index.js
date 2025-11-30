@@ -68,6 +68,36 @@
           var tr=document.createElement('tr');
           var td1=document.createElement('td'); td1.textContent=x.name||''; tr.appendChild(td1);
           var td2=document.createElement('td'); td2.textContent=x.category||'-'; tr.appendChild(td2);
+          
+          // Favori butonu
+          var favoriteTd=document.createElement('td');
+          var favoriteBtn=document.createElement('button');
+          favoriteBtn.className='btn btn-sm';
+          favoriteBtn.style.border='none';
+          favoriteBtn.style.background='transparent';
+          favoriteBtn.style.fontSize='1.2rem';
+          favoriteBtn.style.cursor='pointer';
+          favoriteBtn.style.padding='0';
+          favoriteBtn.style.width='30px';
+          favoriteBtn.style.height='30px';
+          favoriteBtn.setAttribute('data-product-id', x.id);
+          favoriteBtn.setAttribute('data-is-favorite', x.isFavorite || false);
+          
+          // Kalp ikonu (emoji veya HTML entity)
+          if(x.isFavorite){
+            favoriteBtn.innerHTML='❤️';
+            favoriteBtn.title='Favorilerden çıkar';
+          } else {
+            favoriteBtn.innerHTML='🤍';
+            favoriteBtn.title='Favorilere ekle';
+          }
+          
+          favoriteBtn.addEventListener('click', function(){
+            toggleFavorite(x.id, !x.isFavorite);
+          });
+          favoriteTd.appendChild(favoriteBtn);
+          tr.appendChild(favoriteTd);
+          
           var actionsTd=document.createElement('td');
           var editBtn=document.createElement('button');
           editBtn.className='btn btn-sm btn-primary me-1';
@@ -111,6 +141,7 @@
         form.Id.value=product.id;
         form.Name.value=product.name||'';
         form.Category.value=product.category||'';
+        if(form.IsFavorite) form.IsFavorite.checked=product.isFavorite||false;
         new bootstrap.Modal(document.getElementById('ProductEditModal')).show();
       })
       .catch(e=>{
@@ -136,6 +167,41 @@
           abp.message.error(errorMsg);
         });
     });
+  }
+
+  function toggleFavorite(id, isFavorite){
+    // Önce ürünü getir
+    get('api/services/app/Product/Get', {id: id})
+      .then(r=>{
+        var product = r.result || r;
+        if(!product || !product.id){
+          abp.message.error('Ürün bulunamadı');
+          return;
+        }
+        
+        // Update ile sadece IsFavorite alanını güncelle
+        var updateData = {
+          id: product.id,
+          name: product.name,
+          category: product.category,
+          isFavorite: isFavorite
+        };
+        
+        put('api/services/app/Product/Update', updateData)
+          .then(function(response){
+            load();
+            abp.message.success(isFavorite ? 'Ürün favorilere eklendi' : 'Ürün favorilerden çıkarıldı');
+          })
+          .catch(e=>{
+            console.error('Toggle favorite error:', e);
+            var errorMsg = e.error?.message || e.message || 'Favori durumu güncellenemedi';
+            abp.message.error(errorMsg);
+          });
+      })
+      .catch(e=>{
+        console.error('Get product error:', e);
+        abp.message.error('Ürün bilgisi alınamadı');
+      });
   }
 
   function wire(){
@@ -183,7 +249,8 @@
       var data={
         id:f.Id.value,
         name:f.Name.value,
-        category:f.Category.value
+        category:f.Category.value,
+        isFavorite: f.IsFavorite ? f.IsFavorite.checked : false
       };
       console.log('Updating product with data:', data);
       updateBtn.disabled=true;

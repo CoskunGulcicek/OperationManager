@@ -17,4 +17,6 @@ public class UpdateProductDto : IEntityDto<Guid>
     [Required]
     [StringLength(64)]
     public string Category { get; set; }
+
+    public bool IsFavorite { get; set; }
 }

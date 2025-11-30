@@ -1,4 +1,5 @@
 (function(){
+  var PRODUCT_CATEGORIES = ['Sebze','Paket','Sos','İçecek'];
   function headers(){
     var h={'Content-Type':'application/json'};
     var token=abp.security.antiForgery.getToken();
@@ -66,6 +67,7 @@
         items.forEach(x=>{
           var tr=document.createElement('tr');
           var td1=document.createElement('td'); td1.textContent=x.name||''; tr.appendChild(td1);
+          var td2=document.createElement('td'); td2.textContent=x.category||'-'; tr.appendChild(td2);
           var actionsTd=document.createElement('td');
           var editBtn=document.createElement('button');
           editBtn.className='btn btn-sm btn-primary me-1';
@@ -108,6 +110,7 @@
         }
         form.Id.value=product.id;
         form.Name.value=product.name||'';
+        form.Category.value=product.category||'';
         new bootstrap.Modal(document.getElementById('ProductEditModal')).show();
       })
       .catch(e=>{
@@ -139,7 +142,9 @@
     var createBtn = document.getElementById('CreateProductBtn');
     if(!createBtn) return;
     createBtn.addEventListener('click', function(){
-      document.getElementById('ProductCreateForm').reset();
+      var form=document.getElementById('ProductCreateForm');
+      form.reset();
+      if(form.Category) form.Category.value='';
       new bootstrap.Modal(document.getElementById('ProductCreateModal')).show();
     });
     var saveBtn = document.getElementById('SaveProductBtn');
@@ -147,8 +152,11 @@
     saveBtn.addEventListener('click', function(){
       var f=document.getElementById('ProductCreateForm');
       if(!f.Name.value){ abp.message.warn('Name is required'); return; }
+      if(!f.Category.value){ abp.message.warn('Kategori seçmelisiniz'); return; }
+      if(PRODUCT_CATEGORIES.indexOf(f.Category.value) === -1){ abp.message.warn('Kategori geçerli değil'); return; }
       var data={
-        name:f.Name.value
+        name:f.Name.value,
+        category:f.Category.value
       };
       saveBtn.disabled=true;
       post('api/services/app/Product/Create', data)
@@ -170,9 +178,12 @@
     updateBtn.addEventListener('click', function(){
       var f=document.getElementById('ProductEditForm');
       if(!f.Name.value){ abp.message.warn('Name is required'); return; }
+      if(!f.Category.value){ abp.message.warn('Kategori seçmelisiniz'); return; }
+      if(PRODUCT_CATEGORIES.indexOf(f.Category.value) === -1){ abp.message.warn('Kategori geçerli değil'); return; }
       var data={
         id:f.Id.value,
-        name:f.Name.value
+        name:f.Name.value,
+        category:f.Category.value
       };
       console.log('Updating product with data:', data);
       updateBtn.disabled=true;

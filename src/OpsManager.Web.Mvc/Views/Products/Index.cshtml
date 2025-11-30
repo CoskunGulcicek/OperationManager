@@ -25,7 +25,7 @@
                           <button id="CreateProductBtn" class="btn btn-primary">@L("Create")</button>
                         </div>
                         <table class="table" id="ProductsTable">
-                            <thead><tr><th>@L("Name")</th><th>@L("Actions")</th></tr></thead>
+                            <thead><tr><th>@L("Name")</th><th>Kategori</th><th>@L("Actions")</th></tr></thead>
                             <tbody></tbody>
                         </table>
                     </div>
@@ -40,7 +40,20 @@
       <div class="modal-header"><h5 class="modal-title">@L("Create") @L("Products")</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
         <form id="ProductCreateForm">
-          <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
+          <div class="mb-3">
+            <label>@L("Name")</label>
+            <input name="Name" class="form-control" required maxlength="128"/>
+          </div>
+          <div class="mb-3">
+            <label>Kategori</label>
+            <select name="Category" class="form-select" required>
+              <option value="">Kategori seçiniz</option>
+              <option value="Sebze">Sebze</option>
+              <option value="Paket">Paket</option>
+              <option value="Sos">Sos</option>
+              <option value="İçecek">İçecek</option>
+            </select>
+          </div>
         </form>
       </div>
       <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="SaveProductBtn">@L("Save")</button></div>
@@ -54,7 +67,20 @@
       <div class="modal-body">
         <form id="ProductEditForm">
           <input type="hidden" name="Id" />
-          <div class="mb-3"><label>@L("Name")</label><input name="Name" class="form-control" required maxlength="128"/></div>
+          <div class="mb-3">
+            <label>@L("Name")</label>
+            <input name="Name" class="form-control" required maxlength="128"/>
+          </div>
+          <div class="mb-3">
+            <label>Kategori</label>
+            <select name="Category" class="form-select" required>
+              <option value="">Kategori seçiniz</option>
+              <option value="Sebze">Sebze</option>
+              <option value="Paket">Paket</option>
+              <option value="Sos">Sos</option>
+              <option value="İçecek">İçecek</option>
+            </select>
+          </div>
         </form>
       </div>
       <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">@L("Cancel")</button><button class="btn btn-primary" id="UpdateProductBtn">@L("Save")</button></div>

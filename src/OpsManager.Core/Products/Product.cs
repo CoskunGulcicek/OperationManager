@@ -16,6 +16,7 @@ public class Product : AuditedEntity<Guid>
     [StringLength(128)]
     public string Name { get; set; }
 
-    [StringLength(128)]
-    public string Type { get; set; }
+    [StringLength(64)]
+    [Column("Type")]
+    public string Category { get; set; }
 }

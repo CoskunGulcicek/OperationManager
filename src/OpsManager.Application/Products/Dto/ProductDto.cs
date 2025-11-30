@@ -8,5 +8,5 @@ namespace OpsManager.Products.Dto;
 public class ProductDto : EntityDto<Guid>
 {
     public string Name { get; set; }
-    public string Type { get; set; }
+    public string Category { get; set; }
 }

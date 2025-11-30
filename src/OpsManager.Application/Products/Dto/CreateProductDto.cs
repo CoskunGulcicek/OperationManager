@@ -10,6 +10,7 @@ public class CreateProductDto
     [StringLength(128)]
     public string Name { get; set; }
 
-    [StringLength(128)]
-    public string Type { get; set; }
+    [Required]
+    [StringLength(64)]
+    public string Category { get; set; }
 }

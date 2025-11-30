@@ -2,6 +2,7 @@ using Abp.Authorization;
 using Abp.Domain.Repositories;
 using Abp.Application.Services.Dto;
 using Abp.Domain.Uow;
+using Abp.UI;
 using OpsManager.Authorization;
 using OpsManager.Products.Dto;
 using System;
@@ -13,6 +14,7 @@ namespace OpsManager.Products;
 [AbpAuthorize(PermissionNames.Pages_Products)]
 public class ProductAppService : OpsManagerAppServiceBase, IProductAppService
 {
+    private static readonly string[] AllowedCategories = new[] { "Sebze", "Paket", "Sos", "İçecek" };
     private readonly IRepository<Product, Guid> _repository;
 
     public ProductAppService(IRepository<Product, Guid> repository)
@@ -46,6 +48,8 @@ public class ProductAppService : OpsManagerAppServiceBase, IProductAppService
 
     public async Task<ProductDto> CreateAsync(CreateProductDto input)
     {
+        input.Category = NormalizeAndValidateCategory(input.Category);
+
         var entity = ObjectMapper.Map<Product>(input);
         await _repository.InsertAsync(entity);
         await CurrentUnitOfWork.SaveChangesAsync();
@@ -54,6 +58,8 @@ public class ProductAppService : OpsManagerAppServiceBase, IProductAppService
 
     public async Task<ProductDto> UpdateAsync(UpdateProductDto input)
     {
+        input.Category = NormalizeAndValidateCategory(input.Category);
+
         var entity = await _repository.GetAsync(input.Id);
         ObjectMapper.Map(input, entity);
         await _repository.UpdateAsync(entity);
@@ -64,5 +70,21 @@ public class ProductAppService : OpsManagerAppServiceBase, IProductAppService
     public async Task DeleteAsync(EntityDto<Guid> input)
     {
         await _repository.DeleteAsync(input.Id);
+    }
+
+    private string NormalizeAndValidateCategory(string category)
+    {
+        if (string.IsNullOrWhiteSpace(category))
+        {
+            throw new UserFriendlyException("Kategori seçmek zorunludur.");
+        }
+
+        var normalized = AllowedCategories.FirstOrDefault(c => c.Equals(category.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (normalized == null)
+        {
+            throw new UserFriendlyException("Kategori yalnızca Sebze, Paket, Sos veya İçecek olabilir.");
+        }
+
+        return normalized;
     }
 }

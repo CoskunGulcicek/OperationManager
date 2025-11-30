@@ -1088,16 +1088,24 @@
       
       if(categoryProducts.length === 0) return; // Boş kategorileri gösterme
       
+      // Önce alfabetik sırala (Türkçe karakter desteği ile)
+      var sortedProducts = [...categoryProducts].sort(function(a, b){
+        var nameA = (a.productName || '').trim();
+        var nameB = (b.productName || '').trim();
+        // Türkçe karakterleri düzgün sıralamak için localeCompare kullan
+        return nameA.localeCompare(nameB, 'tr', { sensitivity: 'base', caseFirst: 'lower' });
+      });
+      
       // Kategori başlığı
       html += '<div style="margin-top: 20px; margin-bottom: 15px;">';
       html += '<h5 style="font-weight: bold; color: #333; border-bottom: 2px solid #007bff; padding-bottom: 5px; margin-bottom: 15px;">';
       html += categoryInfo.label;
       html += '</h5>';
       
-      // Her satırda 4 ürün, her ürün için 2 kolon (ad + rakam) - Toplam 8 kolon
+      // Grid yapısı: 4 kolon, normal satır bazlı doldurma
       html += '<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 15px; font-size: 0.95rem;">';
       
-      categoryProducts.forEach(function(product){
+      sortedProducts.forEach(function(product){
         var productName = (product.productName || 'İsimsiz');
         var quantity = (product.totalQuantity || 0);
         

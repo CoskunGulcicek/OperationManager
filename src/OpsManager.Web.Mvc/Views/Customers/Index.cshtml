@@ -2,8 +2,12 @@
     ViewBag.CurrentPageName = "Customers";
     ViewBag.Title = L("Customers");
 }
+@section styles{
+    <link rel="stylesheet" href="//cdn.datatables.net/2.3.6/css/dataTables.dataTables.min.css" />
+}
 @section scripts{
-  <script src="~/view-resources/Views/Customers/Index.js" asp-append-version="true"></script>
+    <script src="//cdn.datatables.net/2.3.6/js/dataTables.min.js"></script>
+    <script src="~/view-resources/Views/Customers/Index.js" asp-append-version="true"></script>
 }
 <div class="content-header">
     <div class="container-fluid">

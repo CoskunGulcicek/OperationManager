@@ -14,7 +14,7 @@ namespace OpsManager.Products;
 [AbpAuthorize(PermissionNames.Pages_Products)]
 public class ProductAppService : OpsManagerAppServiceBase, IProductAppService
 {
-    private static readonly string[] AllowedCategories = new[] { "Sebze", "Paket", "Sos", "İçecek" };
+    private static readonly string[] AllowedCategories = new[] { "Sebze", "Paket", "Soslar ve Süt Ürünleri", "İçecek", "Temizlik" };
     private readonly IRepository<Product, Guid> _repository;
 
     public ProductAppService(IRepository<Product, Guid> repository)
@@ -82,7 +82,7 @@ public class ProductAppService : OpsManagerAppServiceBase, IProductAppService
         var normalized = AllowedCategories.FirstOrDefault(c => c.Equals(category.Trim(), StringComparison.OrdinalIgnoreCase));
         if (normalized == null)
         {
-            throw new UserFriendlyException("Kategori yalnızca Sebze, Paket, Sos veya İçecek olabilir.");
+            throw new UserFriendlyException("Kategori yalnızca Sebze, Paket, Soslar ve Süt Ürünleri, İçecek veya Temizlik olabilir.");
         }
 
         return normalized;

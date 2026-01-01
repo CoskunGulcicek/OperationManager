@@ -3,7 +3,11 @@
     ViewBag.CurrentPageName = "Products";
     ViewBag.Title = L("Products");
 }
+@section styles{
+    <link rel="stylesheet" href="//cdn.datatables.net/2.3.6/css/dataTables.dataTables.min.css" />
+}
 @section scripts{
+    <script src="//cdn.datatables.net/2.3.6/js/dataTables.min.js"></script>
     <script src="~/view-resources/Views/Products/Index.js" asp-append-version="true"></script>
 }
 <div class="content-header">
@@ -50,8 +54,9 @@
               <option value="">Kategori seçiniz</option>
               <option value="Sebze">Sebze</option>
               <option value="Paket">Paket</option>
-              <option value="Sos">Sos</option>
+              <option value="Soslar ve Süt Ürünleri">Soslar ve Süt Ürünleri</option>
               <option value="İçecek">İçecek</option>
+              <option value="Temizlik">Temizlik</option>
             </select>
           </div>
         </form>
@@ -77,8 +82,9 @@
               <option value="">Kategori seçiniz</option>
               <option value="Sebze">Sebze</option>
               <option value="Paket">Paket</option>
-              <option value="Sos">Sos</option>
+              <option value="Soslar ve Süt Ürünleri">Soslar ve Süt Ürünleri</option>
               <option value="İçecek">İçecek</option>
+              <option value="Temizlik">Temizlik</option>
             </select>
           </div>
         </form>

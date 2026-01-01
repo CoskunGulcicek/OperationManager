@@ -192,9 +192,9 @@
       
       // Card Header
       var cardHeader=document.createElement('div');
-      cardHeader.className='card-header d-flex justify-content-between align-items-center';
+      cardHeader.className='card-header d-flex align-items-center';
       var customerName=(c.name||'')+' '+(c.surName||'');
-      cardHeader.innerHTML='<h5 class="mb-0 fw-bold">'+customerName+'</h5><div><button class="btn btn-sm btn-warning me-2" onclick="addProductToCustomer(\''+c.id+'\')">Ürün Ekle</button><button class="btn btn-sm btn-danger" onclick="deleteCustomer(\''+c.id+'\')">Listeden Sil</button></div>';
+      cardHeader.innerHTML='<h5 class="mb-0 fw-bold flex-grow-1">'+customerName+'</h5><div class="d-flex gap-2"><button class="btn btn-sm btn-warning" onclick="addProductToCustomer(\''+c.id+'\')" style="display: inline-block; visibility: visible;">Ürün Ekle</button><button class="btn btn-sm btn-danger" onclick="deleteCustomer(\''+c.id+'\')" style="display: inline-block; visibility: visible;">Listeden Sil</button></div>';
       
       // Card Body - Products
       var cardBody=document.createElement('div');
@@ -323,7 +323,7 @@
       
       // Delete button
       var deleteBtn=document.createElement('button');
-      deleteBtn.className='btn btn-sm btn-danger';
+      deleteBtn.className='btn btn-sm';
       deleteBtn.style.width='22px';
       deleteBtn.style.height='22px';
       deleteBtn.style.padding='0';
@@ -331,7 +331,9 @@
       deleteBtn.style.lineHeight='1';
       deleteBtn.style.minWidth='22px';
       deleteBtn.style.border='none';
-      deleteBtn.innerHTML='×';
+      deleteBtn.style.display='inline-block';
+      deleteBtn.style.visibility='visible';
+      deleteBtn.innerHTML='<i class="fas fa-trash-alt" style="font-size: 12px;"></i>';
       deleteBtn.title='Sil';
       deleteBtn.onclick=function(){ deleteCustomerProduct(cp.id, customerId); };
       
@@ -364,11 +366,27 @@
       }
       
       // Event listeners
+      qtyInput.addEventListener('focus', function(){
+        // Tıklandığında 0 ise sil
+        if(this.value === '0' || this.value === 0){
+          this.value = '';
+        }
+        // Tüm metni seç
+        this.select();
+      });
+      
+      qtyInput.addEventListener('blur', function(){
+        // Boşsa 0 yaz
+        if(this.value === '' || isNaN(this.value)){
+          this.value = '0';
+        }
+        checkChanges();
+      });
+      
       qtyInput.addEventListener('input', function(){
         setTimeout(checkChanges, 0);
       });
       qtyInput.addEventListener('change', checkChanges);
-      qtyInput.addEventListener('blur', checkChanges);
       unitSelect.addEventListener('change', function(){
         setTimeout(checkChanges, 0);
       });
@@ -377,7 +395,9 @@
       updateBtn.addEventListener('click', function(){
         var productId=this.getAttribute('data-product-id');
         var custId=this.getAttribute('data-customer-id');
-        var qty=normalizeQuantity(qtyInput.value);
+        // Boşsa 0 yap, yoksa sayıya çevir
+        var qtyValue = qtyInput.value.trim();
+        var qty = (qtyValue === '' || isNaN(qtyValue)) ? 0 : normalizeQuantity(qtyValue);
         var unit=unitSelect.value;
         
         updateBtn.disabled=true;
@@ -542,6 +562,23 @@
       
       qtyUnitDiv.appendChild(qtyInput);
       qtyUnitDiv.appendChild(unitSelect);
+      
+      // Quantity input event listeners
+      qtyInput.addEventListener('focus', function(){
+        // Tıklandığında 0 ise sil
+        if(this.value === '0' || this.value === 0){
+          this.value = '';
+        }
+        // Tüm metni seç
+        this.select();
+      });
+      
+      qtyInput.addEventListener('blur', function(){
+        // Boşsa 0 yaz
+        if(this.value === '' || isNaN(this.value)){
+          this.value = '0';
+        }
+      });
       
       // Checkbox değiştiğinde quantity ve unit'i göster/gizle
       checkbox.addEventListener('change', function(){
@@ -897,6 +934,18 @@
         printCalculationResults();
       });
     }
+
+    // Print customers button event listener
+    var printCustomersBtn = document.getElementById('PrintCustomersBtn');
+    if(printCustomersBtn){
+      printCustomersBtn.addEventListener('click', function(){
+        if(!selectedDestinationId){
+          abp.message.warn('Lütfen önce bir destinasyon seçin');
+          return;
+        }
+        printCustomers();
+      });
+    }
   }
 
   var allCustomersForSelection = []; // Cache for customers available for selection
@@ -1016,8 +1065,9 @@
       var productsByCategory = {
         'Sebze': [],
         'Paket': [],
-        'Sos': [],
-        'İçecek': []
+        'Soslar ve Süt Ürünleri': [],
+        'İçecek': [],
+        'Temizlik': []
       };
       
       Object.values(aggregatedProducts).forEach(function(product){
@@ -1027,10 +1077,12 @@
           productsByCategory['Sebze'].push(product);
         } else if(category === 'Paket'){
           productsByCategory['Paket'].push(product);
-        } else if(category === 'Sos'){
-          productsByCategory['Sos'].push(product);
+        } else if(category === 'Soslar ve Süt Ürünleri'){
+          productsByCategory['Soslar ve Süt Ürünleri'].push(product);
         } else if(category === 'İçecek'){
           productsByCategory['İçecek'].push(product);
+        } else if(category === 'Temizlik'){
+          productsByCategory['Temizlik'].push(product);
         } else {
           // Kategori bilgisi yoksa veya tanımlı değilse Sebze'ye ekle
           productsByCategory['Sebze'].push(product);
@@ -1077,10 +1129,11 @@
     
     // Kategori isimleri ve görüntüleme sırası
     var categoryOrder = [
-      { key: 'Sebze', label: 'Sebze' },
-      { key: 'Paket', label: 'Paketleme' },
-      { key: 'Sos', label: 'Soslar' },
-      { key: 'İçecek', label: 'İçecekler' }
+      { key: 'Sebze', label: 'Gemüse (Sebze)' },
+      { key: 'Paket', label: 'Verpackung (Paketleme)' },
+      { key: 'Soslar ve Süt Ürünleri', label: 'Soßen und Milchprodukte (Soslar ve Süt Ürünleri)' },
+      { key: 'İçecek', label: 'Getränke (İçecekler)' },
+      { key: 'Temizlik', label: 'Reinigungsprodukte (Temizlik Ürünleri)' }
     ];
     
     categoryOrder.forEach(function(categoryInfo){
@@ -1148,26 +1201,26 @@
     var printContent = '<!DOCTYPE html>';
     printContent += '<html><head><title>Toplam Ürün Listesi</title>';
     printContent += '<style>';
-    printContent += 'body { font-family: Arial, sans-serif; margin: 20px; background-color: #e8e4e8; }';
-    printContent += 'h1 { color: #333; margin-bottom: 10px; }';
-    printContent += 'h3 { color: #666; margin-bottom: 20px; }';
-    printContent += 'h4 { color: #333; font-weight: bold; border-bottom: 2px solid #007bff; padding-bottom: 5px; margin-top: 20px; margin-bottom: 15px; }';
-    printContent += '.products-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 15px; font-size: 14px; margin-top: 10px; margin-bottom: 20px; }';
-    printContent += '.product-item { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 6px 10px; background-color: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 4px; }';
-    printContent += '.product-name { text-align: left; color: #333; padding: 2px 0; word-wrap: break-word; overflow-wrap: break-word; }';
-    printContent += '.product-quantity { text-align: right; color: #333; font-weight: 600; min-width: 30px; font-size: 15px; }';
-    printContent += '@media print { body { margin: 0; background-color: #e8e4e8; } @page { margin: 1cm; } }';
+    printContent += 'body { font-family: Arial, sans-serif; margin: 10px; background-color: transparent; }';
+    printContent += 'h1 { color: #333; margin: 5px 0 5px 0; font-size: 18px; }';
+    printContent += 'h3 { color: #666; margin: 5px 0 10px 0; font-size: 13px; }';
+    printContent += 'p { margin: 3px 0; font-size: 11px; }';
+    printContent += 'h4 { color: #333; font-weight: bold; border-bottom: 1px solid #007bff; padding-bottom: 2px; margin: 8px 0 8px 0; font-size: 12px; }';
+    printContent += '.products-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px 5px; font-size: 10px; margin: 0 0 10px 0; }';
+    printContent += '.product-item { display: grid; grid-template-columns: 1fr auto; gap: 3px; align-items: center; padding: 3px 4px; background-color: #f8f9fa; border: 0.5px solid #e0e0e0; border-radius: 2px; }';
+    printContent += '.product-name { text-align: left; color: #333; padding: 0; word-wrap: break-word; overflow-wrap: break-word; font-size: 9px; line-height: 1.2; }';
+    printContent += '.product-quantity { text-align: right; color: #333; font-weight: 600; min-width: 20px; font-size: 10px; }';
+    printContent += '@media print { body { margin: 5px; background-color: transparent; } @page { margin: 0.5cm; } }';
     printContent += '</style></head><body>';
-    printContent += '<h1>Toplam Ürün Listesi</h1>';
     printContent += '<h3>Destinasyon: ' + destinationName + '</h3>';
-    printContent += '<p><strong>Tarih:</strong> ' + currentDate + '</p>';
     
-    // Kategori isimleri ve görüntüleme sırası
+    // Kategori isimleri ve görüntüleme sırası (Almanca + Türkçe kısaltma)
     var categoryOrder = [
-      { key: 'Sebze', label: 'Sebze' },
-      { key: 'Paket', label: 'Paketleme' },
-      { key: 'Sos', label: 'Soslar' },
-      { key: 'İçecek', label: 'İçecekler' }
+      { key: 'Sebze', label: 'Gemüse (Sebze)' },
+      { key: 'Paket', label: 'Verpackung (Paket)' },
+      { key: 'Soslar ve Süt Ürünleri', label: 'Soßen und Milchprodukte (Soslar)' },
+      { key: 'İçecek', label: 'Getränke (İçecek)' },
+      { key: 'Temizlik', label: 'Reinigungsprodukte (Temizlik)' }
     ];
     
     categoryOrder.forEach(function(categoryInfo){
@@ -1195,6 +1248,59 @@
       printContent += '</div>';
     });
     
+    printContent += '</body></html>';
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.focus();
+    
+    // Biraz bekle sonra yazdır (içeriğin yüklenmesi için)
+    setTimeout(function(){
+      printWindow.print();
+      printWindow.close();
+    }, 250);
+  }
+
+  function printCustomers(){
+    if(!customers || customers.length === 0){
+      abp.message.warn('Yazdırılacak müşteri bulunamadı');
+      return;
+    }
+
+    var printWindow = window.open('', '_blank');
+    var destinationSelect = document.getElementById('DestinationSelect');
+    var destinationName = destinationSelect ? destinationSelect.options[destinationSelect.selectedIndex].text : 'Bilinmeyen Destinasyon';
+    var currentDate = new Date().toLocaleString('tr-TR');
+
+    var printContent = '<!DOCTYPE html>';
+    printContent += '<html><head><title>Müşteri Listesi</title>';
+    printContent += '<style>';
+    printContent += 'body { font-family: Arial, sans-serif; margin: 20px; }';
+    printContent += 'h1 { color: #333; margin-bottom: 10px; }';
+    printContent += 'h3 { color: #666; margin-bottom: 20px; }';
+    printContent += '.customer-list { margin-top: 20px; }';
+    printContent += '.customer-item { padding: 12px; background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px; margin-bottom: 8px; }';
+    printContent += '.customer-number { color: #666; font-weight: bold; margin-right: 10px; }';
+    printContent += '.customer-name { color: #333; font-weight: 600; }';
+    printContent += '@media print { body { margin: 0; } @page { margin: 1cm; } }';
+    printContent += '</style></head><body>';
+    printContent += '<h1>Müşteri Listesi</h1>';
+    printContent += '<h3>Destinasyon: ' + destinationName + '</h3>';
+    printContent += '<p><strong>Tarih:</strong> ' + currentDate + '</p>';
+    
+    printContent += '<div class="customer-list">';
+    
+    customers.forEach(function(customer, index){
+      var fullName = (customer.name || '') + ' ' + (customer.surName || '');
+      fullName = fullName.trim();
+      
+      printContent += '<div class="customer-item">';
+      printContent += '<span class="customer-number">' + (index + 1) + '.</span>';
+      printContent += '<span class="customer-name">' + fullName + '</span>';
+      printContent += '</div>';
+    });
+    
+    printContent += '</div>';
     printContent += '</body></html>';
 
     printWindow.document.write(printContent);
